@@ -9,8 +9,8 @@ const nextConfig: NextConfig = {
         search: "",
       },
       {
-        pathname: "/images/branding/hero-hoodie.png",
-        search: "?v=2",
+        pathname: "/images/**",
+        search: "",
       },
     ],
   },

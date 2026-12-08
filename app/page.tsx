@@ -3,6 +3,14 @@ import Navbar from "@/components/layout/Navbar";
 import HomeCatalog from "@/components/home/HomeCatalog";
 import Image from "next/image";
 import Link from "next/link";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Custom Hoodies, Sweatshirts & Printed Apparel",
+  description:
+    "Choose premium hoodies and sweatshirts, upload your artwork, preview it, and create custom apparel that expresses you.",
+  alternates: { canonical: "/" },
+};
 
 const steps = [
   { n: "01", icon: "♧", title: "Choose Garment", text: "Select a shirt, hoodie or sweatshirt." },
@@ -57,6 +65,7 @@ export default function Home() {
         <div className="flex gap-6 text-xs">
           <Link href="/shop">Shop</Link>
           <Link href="/customize">Customize</Link>
+          <Link href="/blog">Journal</Link>
           <Link href="/about">About</Link>
           <Link href="/contact">Contact</Link>
         </div>

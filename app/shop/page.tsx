@@ -3,6 +3,15 @@ import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
 import { getProducts } from "@/lib/product-catalog";
 import { getProductPrice, getSalePercent } from "@/lib/product-pricing";
+import type { Metadata } from "next";
+import Image from "next/image";
+
+export const metadata: Metadata = {
+  title: "Shop Custom Apparel",
+  description:
+    "Browse Heritage Studio hoodies, sweatshirts, and printed apparel. Find premium garments ready to personalize.",
+  alternates: { canonical: "/shop" },
+};
 
 async function ProductGrid() {
   const products = await getProducts();
@@ -13,7 +22,14 @@ async function ProductGrid() {
         const price = getProductPrice(product);
         return (
           <Link key={product.id} href={`/products/${product.id}`} className="group overflow-hidden rounded-lg bg-card">
-            <img src={product.image} alt={product.name} className="h-72 w-full bg-cloth object-contain p-5 transition-transform duration-300 group-hover:scale-105" />
+            <Image
+              src={product.image}
+              alt={product.name}
+              width={600}
+              height={720}
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+              className="h-72 w-full bg-cloth object-contain p-5 transition-transform duration-300 group-hover:scale-105"
+            />
             <div className="p-4">
               <p className="mb-1 text-[10px] font-bold tracking-[2px] text-accent">{product.category}</p>
               <h2 className="font-serif text-base">{product.name}</h2>

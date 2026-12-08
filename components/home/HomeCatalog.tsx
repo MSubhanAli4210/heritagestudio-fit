@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { connection } from "next/server";
 import ClothingRail from "@/components/showroom/ClothingRail";
 import { getProducts } from "@/lib/product-catalog";
@@ -37,9 +38,13 @@ export default async function HomeCatalog() {
         <div className="relative flex items-center justify-center px-5 py-[30px]">
           <div className="relative w-full max-w-[380px] overflow-hidden rounded-xl bg-cloth shadow-[0_10px_30px_rgba(0,0,0,0.06)]">
             {heroProduct && (
-              <img
+              <Image
                 src={heroProduct.image}
                 alt="Sample custom printed hoodie"
+                width={760}
+                height={760}
+                priority
+                sizes="(max-width: 1024px) 90vw, 380px"
                 className="block h-[380px] w-full object-contain p-3"
               />
             )}
@@ -85,9 +90,12 @@ export default async function HomeCatalog() {
                 key={product.id}
                 className="group overflow-hidden rounded-lg bg-card"
               >
-                <img
+                <Image
                   src={product.image}
                   alt={product.name}
+                  width={800}
+                  height={720}
+                  sizes="(max-width: 640px) 100vw, 50vw"
                   className="block h-72 w-full bg-cloth object-contain p-5 transition-transform duration-300 group-hover:scale-105"
                 />
                 <div className="p-4">

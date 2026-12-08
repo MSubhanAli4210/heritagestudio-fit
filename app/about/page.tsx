@@ -1,4 +1,12 @@
 import Navbar from "@/components/layout/Navbar";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "About Heritage Studio",
+  description:
+    "Learn about Heritage Studio and our process for turning personal ideas into premium custom apparel.",
+  alternates: { canonical: "/about" },
+};
 
 export default function AboutPage() {
   return (

@@ -69,6 +69,7 @@ const BagIcon = () => (
 const links = [
   { href: "/shop", label: "Shop", icon: <ShirtIcon /> },
   { href: "/customize", label: "Customize", icon: <PaletteIcon /> },
+  { href: "/blog", label: "Journal", icon: <InfoIcon /> },
   { href: "/about", label: "About", icon: <InfoIcon /> },
   { href: "/contact", label: "Contact", icon: <MailIcon /> },
 ];
@@ -154,7 +155,12 @@ export default function NavbarClient({ cartCount = 0 }: { cartCount?: number }) 
             key={link.href}
             href={link.href}
             className={linkClass}
-            aria-current={pathname === link.href ? "page" : undefined}
+            aria-current={
+              pathname === link.href ||
+              (link.href !== "/" && pathname.startsWith(`${link.href}/`) && link.href !== "/shop")
+                ? "page"
+                : undefined
+            }
           >
             {link.icon}
             <span>{link.label}</span>

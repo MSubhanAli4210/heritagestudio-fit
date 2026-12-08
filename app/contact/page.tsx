@@ -1,4 +1,12 @@
 import Navbar from "@/components/layout/Navbar";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Contact the Studio",
+  description:
+    "Contact Heritage Studio for custom order and artwork questions.",
+  alternates: { canonical: "/contact" },
+};
 
 export default function ContactPage() {
   return (
