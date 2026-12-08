@@ -27,8 +27,20 @@ export const metadata: Metadata = {
   applicationName: "Heritage Studio",
   category: "shopping",
   icons: {
-    icon: "/icons/HS%20Logo%20mark%20b.png",
-    apple: "/icons/HS%20Logo%20mark%20b.png",
+    icon: [
+      {
+        url: "/icons/hs-mark-square.png",
+        type: "image/png",
+        sizes: "512x512",
+      },
+    ],
+    apple: [
+      {
+        url: "/icons/hs-mark-square.png",
+        type: "image/png",
+        sizes: "512x512",
+      },
+    ],
   },
   openGraph: {
     type: "website",
