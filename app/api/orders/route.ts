@@ -5,6 +5,7 @@ import { getOrCreateVisitorToken, hashVisitorToken } from "@/lib/visitor-token";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { getCurrentSession } from "@/lib/authorization";
 import { CheckoutQuoteError, createCheckoutQuote } from "@/lib/checkout-pricing";
+import { sendOrderNotification } from "@/lib/order-notifications";
 import type { Order } from "@/types/order";
 
 type StoredOrder = Order & { visitorTokenHash: string; userId?: string };
@@ -98,6 +99,13 @@ export async function POST(request: Request) {
       visitorTokenHash: hashVisitorToken(visitorToken),
       ...(session?.user.emailVerified ? { userId: session.user.id } : {}),
     });
+
+    try {
+      await sendOrderNotification(publicOrder);
+    } catch (error) {
+      console.error("Order was saved, but the notification email could not be sent:", error);
+    }
+
     return Response.json({ order: publicOrder }, { status: 201 });
   } catch (error) {
     console.error("Could not save order:", error);

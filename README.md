@@ -16,6 +16,7 @@ Never commit `.env.local` or expose these credentials using a `NEXT_PUBLIC_` pre
 Set `BETTER_AUTH_URL` to the public origin of the app and generate `BETTER_AUTH_SECRET` with at least 32 random characters. Configure `AUTH_ADMIN_EMAILS` as a comma- or semicolon-separated allowlist. Accounts matching that list receive the `admin` role when first created.
 
 Email verification and password recovery use Resend. Set `RESEND_API_KEY` and `AUTH_EMAIL_FROM` to a verified sender and domain. For local development, `BETTER_AUTH_URL=http://localhost:3000` is sufficient.
+New order notifications use the same Resend configuration and are sent only to `ORDER_NOTIFICATION_EMAIL`. Set this to the email address that should receive order alerts in `.env` and in the deployment environment.
 Authenticated orders are stored against the signed-in user's ID and remain visible across devices. Guest orders remain scoped to the browser visitor cookie.
 
 ## MongoDB Atlas
@@ -38,7 +39,7 @@ Cloudinary delivery URLs are accessible to anyone who has the URL. Do not upload
 
 ## Before taking real orders
 
-The checkout currently records an order as `Received`; it does not collect payment or confirm inventory. Add a payment provider, order notifications, operational order management, and abuse/rate limiting before using it as a public production store. Visitor order history is available only in the browser that placed the order; account-based cross-device history requires authentication.
+The checkout currently records an order as `Received`; it does not collect payment or confirm inventory. Add a payment provider and operational order management before using it as a public production store. Visitor order history is available only in the browser that placed the order; account-based cross-device history requires authentication.
 
 ## Checks
 
