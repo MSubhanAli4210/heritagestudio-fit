@@ -1,8 +1,7 @@
 import { Suspense } from "react";
 import Navbar from "@/components/layout/Navbar";
+import Footer from "@/components/layout/Footer";
 import HomeCatalog from "@/components/home/HomeCatalog";
-import Image from "next/image";
-import Link from "next/link";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -49,31 +48,7 @@ export default function Home() {
         ))}
       </section>
 
-      {/* Footer */}
-      <footer className="flex flex-col items-center justify-between gap-6 bg-foreground px-[7%] py-[50px] text-center text-background md:flex-row md:flex-wrap md:text-left">
-        <div>
-          <Image
-            src="/icons/HS%20Logo%20%20w.png"
-            alt="Heritage Studio"
-            width={2234}
-            height={599}
-            className="mb-1 h-auto w-[145px]"
-          />
-          <p className="font-serif text-[13px] italic text-black">Wear Your Own Expression.</p>
-        </div>
-
-        <div className="flex gap-6 text-xs">
-          <Link href="/shop">Shop</Link>
-          <Link href="/customize">Customize</Link>
-          <Link href="/blog">Journal</Link>
-          <Link href="/about">About</Link>
-          <Link href="/contact">Contact</Link>
-        </div>
-
-        <span className="text-[11px] text-[#aaa295]">
-          © 2026 Heritage Studio. All rights reserved.
-        </span>
-      </footer>
+      <Footer />
     </main>
   );
 }

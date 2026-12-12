@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import SocialLinks from "@/components/layout/SocialLinks";
 
 function Icon({ children }: { children: React.ReactNode }) {
   return (
@@ -166,6 +167,11 @@ export default function NavbarClient({ cartCount = 0 }: { cartCount?: number }) 
             <span>{link.label}</span>
           </Link>
         ))}
+        <SocialLinks
+          className="mt-3 flex gap-2 border-t border-line pt-3 md:hidden xl:flex xl:mt-0 xl:border-0 xl:pt-0"
+          linkClassName="grid size-9 place-items-center rounded-full border border-line transition hover:border-accent hover:text-accent"
+          iconClassName="size-[18px]"
+        />
       </nav>
 
       <div className="flex items-center gap-3">
