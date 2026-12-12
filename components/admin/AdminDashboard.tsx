@@ -138,6 +138,16 @@ export default function AdminDashboard() {
     event.preventDefault();
     setError("");
     setNotice("");
+
+    if (!draft.image) {
+      setError("Upload a front product image.");
+      return;
+    }
+    if (!draft.backImage) {
+      setError("Upload a back product image.");
+      return;
+    }
+
     setSavingProduct(true);
 
     const payload = {
@@ -327,6 +337,7 @@ export default function AdminDashboard() {
                       <input
                         type="file"
                         accept="image/png,image/jpeg,image/webp"
+                        required={!editingId}
                         onChange={(event) => uploadProductImage(event.target.files?.[0], target)}
                         className="mt-2 block w-full text-[11px] text-muted file:mr-2 file:rounded-md file:border-0 file:bg-foreground file:px-3 file:py-2 file:text-[10px] file:font-bold file:text-white"
                       />
