@@ -59,7 +59,7 @@ export default function Home() {
             height={599}
             className="mb-1 h-auto w-[145px]"
           />
-          <p className="font-serif text-[13px] italic text-[#c0b8ac]">Wear Your Own Expression.</p>
+          <p className="font-serif text-[13px] italic text-black">Wear Your Own Expression.</p>
         </div>
 
         <div className="flex gap-6 text-xs">
