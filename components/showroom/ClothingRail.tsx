@@ -125,13 +125,13 @@ export default function ClothingRail({ products }: { products: Product[] }) {
                 {/* Photo card: front always visible, back fades in on hover/focus */}
                 <div className="relative -mt-[34px] h-[250px] w-full overflow-hidden rounded-lg bg-cloth shadow-[0_14px_28px_rgba(41,39,33,0.18)] transition-shadow duration-500 group-hover:shadow-[0_20px_36px_rgba(41,39,33,0.28)] sm:h-[300px]">
                   <img
-                    src={product.image}
+                    src={product.hangerImage ?? product.image}
                     alt={product.name}
                     draggable={false}
                     className="pointer-events-none absolute inset-0 size-full select-none object-cover"
                   />
                   <img
-                    src={product.backImage}
+                    src={product.hangerBackImage ?? product.backImage}
                     alt={`${product.name}, back view`}
                     draggable={false}
                     className="pointer-events-none absolute inset-0 size-full select-none object-cover opacity-0 transition-opacity duration-500 group-hover:opacity-100 group-focus-visible:opacity-100"

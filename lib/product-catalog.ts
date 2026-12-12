@@ -18,6 +18,8 @@ function toProduct(document: StoredProduct & { _id?: unknown }): Product {
     category: document.category,
     image: document.image,
     backImage: document.backImage,
+    hangerImage: document.hangerImage,
+    hangerBackImage: document.hangerBackImage,
     description: document.description,
     colors: document.colors,
     sizes: document.sizes,

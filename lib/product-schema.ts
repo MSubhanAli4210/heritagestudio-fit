@@ -20,6 +20,8 @@ export const productInputSchema = z.object({
   salePrice: z.number().int().min(1).max(10_000_000).nullable(),
   image: z.string().trim().min(1, "Upload a front product image.").max(2048).refine(isAllowedProductImage, "Upload a valid front product image."),
   backImage: z.string().trim().min(1, "Upload a back product image.").max(2048).refine(isAllowedProductImage, "Upload a valid back product image."),
+  hangerImage: z.string().trim().min(1, "Upload a front hanger image.").max(2048).refine(isAllowedProductImage, "Upload a valid front hanger image."),
+  hangerBackImage: z.string().trim().min(1, "Upload a back hanger image.").max(2048).refine(isAllowedProductImage, "Upload a valid back hanger image."),
   description: z.string().trim().min(1).max(1000),
   colors: z.array(z.string().trim().min(1).max(40)).min(1).max(20),
   sizes: z.array(z.string().trim().min(1).max(20)).min(1).max(20),

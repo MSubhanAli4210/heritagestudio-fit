@@ -11,11 +11,15 @@ type ProductDraft = {
   salePrice: string;
   image: string;
   backImage: string;
+  hangerImage: string;
+  hangerBackImage: string;
   description: string;
   colors: string;
   sizes: string;
   isActive: boolean;
 };
+
+type ProductImageTarget = "front" | "back" | "hangerFront" | "hangerBack";
 
 const emptyProduct: ProductDraft = {
   name: "",
@@ -24,6 +28,8 @@ const emptyProduct: ProductDraft = {
   salePrice: "",
   image: "",
   backImage: "",
+  hangerImage: "",
+  hangerBackImage: "",
   description: "",
   colors: "Black",
   sizes: "S, M, L, XL",
@@ -38,6 +44,8 @@ function productDraft(product: Product): ProductDraft {
     salePrice: product.salePrice ? String(product.salePrice) : "",
     image: product.image,
     backImage: product.backImage,
+    hangerImage: product.hangerImage ?? product.image,
+    hangerBackImage: product.hangerBackImage ?? product.backImage,
     description: product.description,
     colors: product.colors.join(", "),
     sizes: product.sizes.join(", "),
@@ -66,7 +74,7 @@ export default function AdminDashboard() {
   const [couponValue, setCouponValue] = useState("");
   const [loading, setLoading] = useState(true);
   const [savingProduct, setSavingProduct] = useState(false);
-  const [uploadingImage, setUploadingImage] = useState<"front" | "back" | null>(null);
+  const [uploadingImage, setUploadingImage] = useState<ProductImageTarget | null>(null);
   const [savingCoupon, setSavingCoupon] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -108,7 +116,10 @@ export default function AdminDashboard() {
     setDraft((current) => ({ ...current, [field]: value }));
   };
 
-  const uploadProductImage = async (file: File | undefined, target: "front" | "back") => {
+  const uploadProductImage = async (
+    file: File | undefined,
+    target: ProductImageTarget,
+  ) => {
     if (!file) return;
     if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > 6 * 1024 * 1024) {
       setError("Choose a PNG, JPG, or WebP image smaller than 6 MB.");
@@ -125,8 +136,14 @@ export default function AdminDashboard() {
         method: "POST",
         body,
       });
-      updateDraft(target === "front" ? "image" : "backImage", result.imageUrl);
-      setNotice(`${target === "front" ? "Front" : "Back"} image uploaded.`);
+      const draftField = {
+        front: "image",
+        back: "backImage",
+        hangerFront: "hangerImage",
+        hangerBack: "hangerBackImage",
+      }[target] as keyof ProductDraft;
+      updateDraft(draftField, result.imageUrl);
+      setNotice(`${target === "front" ? "Front" : target === "back" ? "Back" : target === "hangerFront" ? "Hanger front" : "Hanger back"} image uploaded.`);
     } catch (uploadError) {
       setError(uploadError instanceof Error ? uploadError.message : "The image could not be uploaded.");
     } finally {
@@ -145,6 +162,14 @@ export default function AdminDashboard() {
     }
     if (!draft.backImage) {
       setError("Upload a back product image.");
+      return;
+    }
+    if (!draft.hangerImage) {
+      setError("Upload a front hanger image.");
+      return;
+    }
+    if (!draft.hangerBackImage) {
+      setError("Upload a back hanger image.");
       return;
     }
 
@@ -329,11 +354,22 @@ export default function AdminDashboard() {
                 </label>
               </div>
               <div className="grid grid-cols-2 gap-3">
-                {(["front", "back"] as const).map((target) => {
-                  const image = target === "front" ? draft.image : draft.backImage;
+                {(["front", "back", "hangerFront", "hangerBack"] as const).map((target) => {
+                  const image = {
+                    front: draft.image,
+                    back: draft.backImage,
+                    hangerFront: draft.hangerImage,
+                    hangerBack: draft.hangerBackImage,
+                  }[target];
+                  const label = {
+                    front: "Front product image",
+                    back: "Back product image",
+                    hangerFront: "Front hanger image",
+                    hangerBack: "Back hanger image",
+                  }[target];
                   return (
                     <label key={target} className="block text-xs font-semibold">
-                      {target === "front" ? "Front image" : "Back image"}
+                      {label}
                       <input
                         type="file"
                         accept="image/png,image/jpeg,image/webp"

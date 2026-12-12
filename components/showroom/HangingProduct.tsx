@@ -32,7 +32,7 @@ export default function HangingProduct({ product }: Props) {
         </svg>
 
         <div className="garment">
-          <img src={product.image} alt={product.name} draggable={false} />
+          <img src={product.hangerImage ?? product.image} alt={product.name} draggable={false} />
         </div>
       </motion.div>
 
