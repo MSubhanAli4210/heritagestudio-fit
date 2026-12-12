@@ -96,7 +96,7 @@ export default function AuthForm({
         <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_15%_10%,rgba(255,255,255,0.8),transparent_48%),linear-gradient(135deg,#e8e1d5_0%,#d9cebd_100%)]" />
         <div className="absolute bottom-0 right-0 -z-10 h-[82%] w-[75%] opacity-90 sm:w-[62%] lg:h-[78%] lg:w-[72%]">
           <Image
-            src="/images/branding/hero-hoodie.png?v=2"
+            src="/images/branding/hero-hoodie.png"
             alt=""
             fill
             priority
