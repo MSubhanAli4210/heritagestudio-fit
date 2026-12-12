@@ -25,13 +25,20 @@ export default function Footer() {
           <p className="font-serif text-[13px] italic text-black">Wear Your Own Expression.</p>
         </div>
 
-        <nav aria-label="Footer" className="grid gap-3 text-xs">
-          {footerLinks.map((link) => (
-            <Link key={link.href} href={link.href} className="w-fit transition hover:text-accent">
-              {link.label}
-            </Link>
-          ))}
-        </nav>
+        <div>
+          <p className="mb-4 text-[10px] font-bold tracking-[2px] text-[#aaa295]">EXPLORE</p>
+          <nav aria-label="Footer" className="grid grid-cols-2 gap-x-8 gap-y-3 text-xs">
+            {footerLinks.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="w-fit border-b border-transparent pb-1 transition hover:border-accent hover:text-accent"
+              >
+                {link.label}
+              </Link>
+            ))}
+          </nav>
+        </div>
 
         <div>
           <p className="mb-4 text-[10px] font-bold tracking-[2px] text-[#aaa295]">CONNECT WITH US</p>
