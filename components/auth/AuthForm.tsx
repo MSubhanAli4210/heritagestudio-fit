@@ -62,6 +62,13 @@ export default function AuthForm({
           callbackURL: "/account",
         });
         if (result.error) throw new Error(result.error.message || "Account creation failed.");
+        const verificationResult = await authClient.sendVerificationEmail({
+          email,
+          callbackURL: "/account",
+        });
+        if (verificationResult.error) {
+          throw new Error("Your account was created, but we could not send the verification email. Please use the resend verification page.");
+        }
         setMessage("If this address can be registered, a verification link will arrive by email. Verify it before signing in.");
       } else if (mode === "forgot-password") {
         const result = await authClient.requestPasswordReset({
