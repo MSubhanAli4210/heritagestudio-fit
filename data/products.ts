@@ -7,9 +7,11 @@ export interface Product {
   category: string;
   image: string;
   backImage: string;
+  galleryImages?: string[];
   hangerImage?: string;
   hangerBackImage?: string;
   description: string;
+  details?: string[];
   colors: string[];
   sizes: string[];
 }

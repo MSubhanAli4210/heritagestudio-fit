@@ -16,7 +16,7 @@ function OptionGroup({
 }) {
   return (
     <div className="mb-6">
-      <p className="mb-2.5 text-xs font-semibold tracking-[1px] uppercase">{label}</p>
+      <p className="mb-2.5 text-sm font-bold tracking-[1px] uppercase">{label}</p>
       <div className="flex flex-wrap gap-2.5">
         {options.map((option) => {
           const selected = value === option;
@@ -26,7 +26,7 @@ function OptionGroup({
               type="button"
               aria-pressed={selected}
               onClick={() => onChange(option)}
-              className={`min-w-12 rounded-md border px-4 py-2.5 text-[13px] transition ${
+              className={`min-h-11 min-w-12 rounded-md border px-4 py-2.5 text-sm font-semibold transition ${
                 selected
                   ? "border-foreground bg-foreground text-white"
                   : "border-[#aaa295] hover:border-foreground"
@@ -79,7 +79,7 @@ export default function ProductOptions({
         type="button"
         onClick={addToBag}
         disabled={!ready}
-        className="inline-flex items-center gap-4 bg-foreground px-6 py-3.5 text-xs font-semibold tracking-[1px] text-white transition hover:-translate-y-0.5 hover:bg-accent-dark disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 disabled:hover:bg-foreground"
+        className="inline-flex min-h-12 items-center gap-4 bg-foreground px-7 py-4 text-sm font-bold tracking-[1px] text-white transition hover:-translate-y-0.5 hover:bg-accent-dark disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 disabled:hover:bg-foreground"
       >
         {added ? "Added ✓" : ready ? "Add to bag" : "Select size & color"}
       </button>

@@ -9,7 +9,7 @@ import SocialLinks from "@/components/layout/SocialLinks";
 function Icon({ children }: { children: React.ReactNode }) {
   return (
     <svg
-      className="size-[18px] shrink-0 text-accent md:text-current"
+      className="size-[18px] shrink-0 text-accent lg:text-current"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -78,11 +78,11 @@ const links = [
 const linkClass = [
   "relative inline-flex items-center gap-2 text-[15px] font-medium tracking-[0.3px]",
   "border-b border-line px-1 py-4 transition-colors last:border-b-0 hover:text-accent",
-  "md:rounded-full md:border-0 md:px-3.5 md:py-2.5 md:text-[13px]",
+  "lg:rounded-full lg:border-0 lg:px-3.5 lg:py-2.5 lg:text-[13px]",
   // animated underline (desktop only)
   "after:absolute after:inset-x-3.5 after:bottom-1.5 after:hidden after:h-[1.5px] after:origin-left",
   "after:scale-x-0 after:bg-accent after:transition-transform after:duration-300",
-  "md:after:block hover:after:scale-x-100",
+  "lg:after:block hover:after:scale-x-100",
   // current page
   "aria-[current=page]:text-accent aria-[current=page]:after:scale-x-100",
 ].join(" ");
@@ -148,7 +148,7 @@ export default function NavbarClient({ cartCount = 0 }: { cartCount?: number }) 
         id="primary-nav"
         aria-label="Main"
         className={`absolute inset-x-0 top-full flex flex-col border-b border-line bg-background/95 px-[7%] pb-4 pt-2 shadow-[0_16px_28px_rgba(41,39,33,0.1)] backdrop-blur-md transition duration-200
-          md:visible md:static md:translate-y-0 md:flex-row md:items-center md:gap-2 md:border-0 md:bg-transparent md:p-0 md:opacity-100 md:shadow-none md:backdrop-blur-none
+          lg:visible lg:static lg:translate-y-0 lg:flex-row lg:items-center lg:gap-2 lg:border-0 lg:bg-transparent lg:p-0 lg:opacity-100 lg:shadow-none lg:backdrop-blur-none
           ${open ? "visible translate-y-0 opacity-100" : "invisible -translate-y-2 opacity-0"}`}
       >
         {links.map((link) => (
@@ -168,7 +168,7 @@ export default function NavbarClient({ cartCount = 0 }: { cartCount?: number }) 
           </Link>
         ))}
         <SocialLinks
-          className="mt-3 flex gap-2 border-t border-line pt-3 md:hidden xl:flex xl:mt-0 xl:border-0 xl:pt-0"
+          className="mt-3 flex gap-2 border-t border-line pt-3 lg:hidden xl:flex xl:mt-0 xl:border-0 xl:pt-0"
           linkClassName="grid size-9 place-items-center rounded-full border border-line transition hover:border-accent hover:text-accent"
           iconClassName="size-[18px]"
         />
@@ -197,10 +197,10 @@ export default function NavbarClient({ cartCount = 0 }: { cartCount?: number }) 
         <Link
           href="/cart"
           aria-label={`Bag, ${count} items`}
-          className="relative inline-flex items-center gap-2 rounded-full bg-foreground px-3 py-2.5 text-[13px] font-semibold text-white transition hover:-translate-y-px hover:bg-accent-dark md:px-[18px]"
+          className="relative inline-flex items-center gap-2 rounded-full bg-foreground px-3 py-2.5 text-[13px] font-semibold text-white transition hover:-translate-y-px hover:bg-accent-dark lg:px-[18px]"
         >
           <BagIcon />
-          <span className="hidden md:inline">Bag</span>
+          <span className="hidden lg:inline">Bag</span>
           {count > 0 && (
             <span className="absolute -right-1 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full border-2 border-background bg-accent px-1 text-[10px] font-bold text-white">
               {count}
@@ -214,7 +214,7 @@ export default function NavbarClient({ cartCount = 0 }: { cartCount?: number }) 
           aria-expanded={open}
           aria-controls="primary-nav"
           onClick={() => setOpen((v) => !v)}
-          className="flex size-[42px] flex-col justify-center gap-[5px] rounded-full border border-[#aaa295] px-[11px] md:hidden"
+          className="flex size-[42px] flex-col justify-center gap-[5px] rounded-full border border-[#aaa295] px-[11px] lg:hidden"
         >
           <span className={`block h-0.5 rounded bg-foreground transition ${open ? "translate-y-[7px] rotate-45" : ""}`} />
           <span className={`block h-0.5 rounded bg-foreground transition ${open ? "opacity-0" : ""}`} />

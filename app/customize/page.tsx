@@ -2,14 +2,24 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import Navbar from "@/components/layout/Navbar";
 import type { Product } from "@/data/products";
 import { addCartItem } from "@/lib/cart";
 import { getProductPrice } from "@/lib/product-pricing";
+import SkeletonBlock from "@/components/ui/SkeletonBlock";
+
+function isPrintableProduct(product: Product) {
+  return ["HOODIE", "SWEATSHIRT"].includes(product.category.trim().toUpperCase().replace(/S$/, ""));
+}
 
 export default function CustomizePage() {
   const [printableProducts, setPrintableProducts] = useState<Product[]>([]);
   const [selectedId, setSelectedId] = useState("");
+  const [nextProductPage, setNextProductPage] = useState(2);
+  const [hasMoreProducts, setHasMoreProducts] = useState(false);
+  const [loadingMoreProducts, setLoadingMoreProducts] = useState(false);
+  const [moreProductsError, setMoreProductsError] = useState("");
   const [size, setSize] = useState("");
   const [color, setColor] = useState("");
   const [placement, setPlacement] = useState<"Front" | "Back">("Front");
@@ -29,28 +39,84 @@ export default function CustomizePage() {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/products")
-      .then(async (response) => {
-        const result = await response.json() as { products?: Product[]; error?: string };
-        if (!response.ok) throw new Error(result.error || "The product catalog is unavailable.");
+    const pageSize = 8;
+    const categories = ["Hoodies", "Hoodie", "Sweatshirts", "Sweatshirt"];
+    const pageParams = new URLSearchParams({ page: "1", pageSize: String(pageSize) });
+    categories.forEach((category) => pageParams.append("category", category));
+    const requestedProductId = new URLSearchParams(window.location.search).get("product");
+
+    const loadProducts = async () => {
+      try {
+        const [pageResponse, selectedResponse] = await Promise.all([
+          fetch(`/api/products?${pageParams}`),
+          requestedProductId
+            ? fetch(`/api/products?id=${encodeURIComponent(requestedProductId)}`)
+            : Promise.resolve(null),
+        ]);
+        const pageResult = await pageResponse.json() as {
+          products?: Product[];
+          total?: number;
+          error?: string;
+        };
+        if (!pageResponse.ok) throw new Error(pageResult.error || "The product catalog is unavailable.");
+
+        const pageProducts = pageResult.products ?? [];
+        let requestedProduct: Product | undefined;
+        if (selectedResponse) {
+          const selectedResult = await selectedResponse.json() as { products?: Product[]; error?: string };
+          if (!selectedResponse.ok) throw new Error(selectedResult.error || "The selected product is unavailable.");
+          requestedProduct = selectedResult.products?.[0];
+        }
         if (!active) return;
-        const printable = (result.products ?? []).filter((item) =>
-          ["Hoodies", "Sweatshirts"].includes(item.category)
-        );
+
+        const validRequestedProduct = requestedProduct && isPrintableProduct(requestedProduct)
+          ? requestedProduct
+          : undefined;
+        const printable = validRequestedProduct && !pageProducts.some((item) => item.id === validRequestedProduct.id)
+          ? [...pageProducts, validRequestedProduct]
+          : pageProducts;
         setPrintableProducts(printable);
-        setSelectedId(printable[0]?.id ?? "");
-      })
-      .catch((loadError: unknown) => {
+        setHasMoreProducts((pageResult.total ?? 0) > pageSize);
+        setSelectedId(validRequestedProduct?.id ?? pageProducts[0]?.id ?? "");
+      } catch (loadError: unknown) {
         if (active) setCatalogError(loadError instanceof Error ? loadError.message : "The product catalog is unavailable.");
-      })
-      .finally(() => {
+      } finally {
         if (active) setLoadingProducts(false);
-      });
+      }
+    };
+
+    void loadProducts();
 
     return () => {
       active = false;
     };
   }, []);
+
+  const loadMoreProducts = async () => {
+    if (loadingMoreProducts || !hasMoreProducts) return;
+    setLoadingMoreProducts(true);
+    setMoreProductsError("");
+    const pageSize = 8;
+    const params = new URLSearchParams({ page: String(nextProductPage), pageSize: String(pageSize) });
+    ["Hoodies", "Hoodie", "Sweatshirts", "Sweatshirt"].forEach((category) => params.append("category", category));
+
+    try {
+      const response = await fetch(`/api/products?${params}`);
+      const result = await response.json() as { products?: Product[]; total?: number; error?: string };
+      if (!response.ok) throw new Error(result.error || "More garments could not be loaded.");
+      const nextProducts = result.products ?? [];
+      setPrintableProducts((current) => [
+        ...current,
+        ...nextProducts.filter((item) => !current.some((existing) => existing.id === item.id)),
+      ]);
+      setNextProductPage((current) => current + 1);
+      setHasMoreProducts(nextProductPage * pageSize < (result.total ?? 0));
+    } catch (loadError: unknown) {
+      setMoreProductsError(loadError instanceof Error ? loadError.message : "More garments could not be loaded.");
+    } finally {
+      setLoadingMoreProducts(false);
+    }
+  };
 
   const product = printableProducts.find((item) => item.id === selectedId) ?? printableProducts[0];
   const selectedSize = product?.sizes.includes(size) ? size : product?.sizes[0] ?? "";
@@ -129,7 +195,20 @@ export default function CustomizePage() {
     return (
       <main>
         <Navbar />
-        <p className="mx-[7%] py-16 text-sm text-muted">Loading printable products…</p>
+        <section className="px-[7%] py-10 md:py-[60px]" aria-busy="true">
+          <div className="mb-8">
+            <p className="text-[10px] font-bold tracking-[3px] text-accent">DESIGN STUDIO</p>
+            <h1 className="mt-2 font-serif text-[clamp(36px,5vw,56px)] leading-tight">
+              Create your custom piece
+            </h1>
+          </div>
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(320px,.85fr)]" aria-hidden="true">
+            <SkeletonBlock className="min-h-[520px] w-full rounded-2xl" />
+            <div className="space-y-5 rounded-2xl border border-line bg-card p-6">
+              {[0, 1, 2, 3, 4].map((item) => <SkeletonBlock key={item} className="h-12 w-full rounded-md" />)}
+            </div>
+          </div>
+        </section>
       </main>
     );
   }
@@ -161,10 +240,13 @@ export default function CustomizePage() {
 
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(320px,.85fr)]">
           <div className="relative min-h-[520px] overflow-hidden rounded-2xl bg-cloth">
-            <img
+            <Image
               src={garmentImage}
               alt={`${product.name}, ${placement.toLowerCase()} view`}
-              className="absolute inset-0 h-full w-full object-contain p-4"
+              fill
+              sizes="(max-width: 1024px) 100vw, 55vw"
+              quality={65}
+              className="object-contain p-4"
             />
             {designUrl && (
               <div
@@ -185,10 +267,14 @@ export default function CustomizePage() {
                   WebkitMaskComposite: "source-in",
                 }}
               >
-                <img
+                <Image
                   src={designUrl}
                   alt="Uploaded design preview"
-                  className="h-full w-full object-contain"
+                  fill
+                  sizes="(max-width: 1024px) 50vw, 25vw"
+                  quality={65}
+                  loading="eager"
+                  className="object-contain"
                   style={{ opacity: (100 - transparency) / 100 }}
                 />
                 <span
@@ -223,11 +309,30 @@ export default function CustomizePage() {
                       item.id === selectedId ? "border-foreground bg-background" : "border-transparent bg-cloth"
                     }`}
                   >
-                    <img src={item.image} alt="" className="h-28 w-full object-contain" />
+                    <Image
+                      src={item.image}
+                      alt=""
+                      width={320}
+                      height={320}
+                      sizes="(max-width: 640px) 40vw, 170px"
+                      quality={65}
+                      className="h-28 w-full object-contain"
+                    />
                     <span className="block px-1 text-[11px] font-semibold">{item.name}</span>
                   </button>
                 ))}
               </div>
+              {hasMoreProducts && (
+                <button
+                  type="button"
+                  onClick={loadMoreProducts}
+                  disabled={loadingMoreProducts}
+                  className="mt-4 w-full border border-line px-4 py-3 text-xs font-semibold tracking-[1px] transition hover:border-foreground disabled:opacity-50"
+                >
+                  {loadingMoreProducts ? "LOADING GARMENTS…" : "LOAD MORE GARMENTS"}
+                </button>
+              )}
+              {moreProductsError && <p role="alert" className="mt-3 text-xs text-red-700">{moreProductsError}</p>}
             </div>
 
             <div className="mb-7">

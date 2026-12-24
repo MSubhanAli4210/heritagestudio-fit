@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { motion } from "motion/react";
 import { Product } from "@/data/products";
 
@@ -32,7 +33,15 @@ export default function HangingProduct({ product }: Props) {
         </svg>
 
         <div className="garment">
-          <img src={product.hangerImage ?? product.image} alt={product.name} draggable={false} />
+          <Image
+            src={product.hangerImage ?? product.image}
+            alt={product.name}
+            width={400}
+            height={500}
+            sizes="220px"
+            quality={65}
+            draggable={false}
+          />
         </div>
       </motion.div>
 

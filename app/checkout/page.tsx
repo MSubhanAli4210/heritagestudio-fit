@@ -1,16 +1,18 @@
  "use client";
 
- import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Navbar from "@/components/layout/Navbar";
 import { cartSubtotal, readCart, writeCart } from "@/lib/cart";
 import type { CartItem } from "@/types/cart";
- import type { CheckoutQuote } from "@/types/checkout";
- import { requestCheckoutQuote, updateCartPrices } from "@/lib/client-checkout";
+import type { CheckoutQuote } from "@/types/checkout";
+import { requestCheckoutQuote, updateCartPrices } from "@/lib/client-checkout";
+import SkeletonBlock from "@/components/ui/SkeletonBlock";
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const [items, setItems] = useState<CartItem[]>(() => readCart());
+  const [items, setItems] = useState<CartItem[]>([]);
+  const [cartReady, setCartReady] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [pricingError, setPricingError] = useState("");
@@ -19,8 +21,6 @@ export default function CheckoutPage() {
   const [couponInput, setCouponInput] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState("");
   const [couponFeedback, setCouponFeedback] = useState("");
-  const initialItems = useRef(items);
-
   const loadQuote = useCallback(async (cartItems: CartItem[], couponCode?: string) => {
     const currentQuote = await requestCheckoutQuote(cartItems, couponCode);
     setQuote(currentQuote);
@@ -30,30 +30,34 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     let active = true;
-    const currentItems = initialItems.current;
-    if (currentItems.length === 0) {
-      Promise.resolve().then(() => {
-        if (active) setPricingLoading(false);
-      });
-      return () => {
-        active = false;
-      };
-    }
+    Promise.resolve().then(() => {
+      if (!active) return;
+      const currentItems = readCart();
+      setItems(currentItems);
+      if (currentItems.length === 0) {
+        setPricingLoading(false);
+        setCartReady(true);
+        return;
+      }
 
-    requestCheckoutQuote(currentItems)
-      .then((currentQuote) => {
-        if (!active) return;
-        setQuote(currentQuote);
-        setItems((current) => updateCartPrices(current, currentQuote, currentItems));
-      })
-      .catch((quoteError: unknown) => {
-        if (active) {
-          setPricingError(quoteError instanceof Error ? quoteError.message : "Current pricing could not be loaded.");
-        }
-      })
-      .finally(() => {
-        if (active) setPricingLoading(false);
-      });
+      void requestCheckoutQuote(currentItems)
+        .then((currentQuote) => {
+          if (!active) return;
+          setQuote(currentQuote);
+          setItems((current) => updateCartPrices(current, currentQuote, currentItems));
+        })
+        .catch((quoteError: unknown) => {
+          if (active) {
+            setPricingError(quoteError instanceof Error ? quoteError.message : "Current pricing could not be loaded.");
+          }
+        })
+        .finally(() => {
+          if (active) {
+            setPricingLoading(false);
+            setCartReady(true);
+          }
+        });
+    });
     return () => {
       active = false;
     };
@@ -130,7 +134,16 @@ export default function CheckoutPage() {
         <p className="text-[10px] font-bold tracking-[3px] text-accent">SECURE CHECKOUT</p>
         <h1 className="mb-8 mt-2 font-serif text-[clamp(36px,5vw,52px)]">Delivery details</h1>
 
-        {items.length === 0 ? (
+        {!cartReady ? (
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]" aria-busy="true" aria-label="Loading checkout">
+            <div className="grid gap-5 rounded-xl border border-line p-6 md:grid-cols-2" aria-hidden="true">
+              {[0, 1, 2, 3, 4].map((item) => <SkeletonBlock key={item} className="h-12 w-full rounded-md" />)}
+            </div>
+            <div className="space-y-5 rounded-xl bg-card p-6" aria-hidden="true">
+              {[0, 1, 2, 3].map((item) => <SkeletonBlock key={item} className="h-8 w-full" />)}
+            </div>
+          </div>
+        ) : items.length === 0 ? (
           <div className="rounded-xl border border-line bg-card p-10 text-center">
             <p className="mb-5">Your bag is empty.</p>
             <button type="button" onClick={() => router.push("/customize")} className="bg-foreground px-6 py-3 text-xs font-bold text-white">
