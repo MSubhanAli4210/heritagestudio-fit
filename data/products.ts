@@ -61,4 +61,15 @@ export const products: Product[] = [
     colors: ["Black"],
     sizes: ["S", "M", "L", "XL"],
   },
+  {
+    id: "printed-black-sweatshirt-original",
+    name: "Printed Black Sweatshirt",
+    price: 4299,
+    category: "Sweatshirts",
+    image: "/images/products/printed-black-sweatshirt.png",
+    backImage: "/images/products/black-sweatshirt-back.png",
+    description: "An example of custom artwork printed on our black oversized sweatshirt.",
+    colors: ["Black"],
+    sizes: ["S", "M", "L", "XL"],
+  },
 ];

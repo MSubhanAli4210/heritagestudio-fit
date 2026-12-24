@@ -1,32 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import dynamic from "next/dynamic";
-import React, { useCallback, useRef, useState } from "react";
+import Link from "next/link";
+import React, { useRef, useState } from "react";
 import type { Product } from "@/data/products";
 import { getProductPrice, getSalePercent } from "@/lib/product-pricing";
-
-function ProductDialogFallback() {
-  return (
-    <div className="studio-product-dialog" aria-busy="true" aria-label="Loading product details">
-      <div className="studio-product-dialog__panel">
-        <div className="studio-product-dialog__image" />
-        <div className="studio-product-dialog__details">
-          <span className="loading-skeleton loading-skeleton--dark mb-4 h-3 w-24" />
-          <span className="loading-skeleton loading-skeleton--dark mb-5 h-9 w-3/4" />
-          <span className="loading-skeleton loading-skeleton--dark mb-8 h-5 w-28" />
-          <span className="loading-skeleton loading-skeleton--dark mb-4 h-10 w-full" />
-          <span className="loading-skeleton loading-skeleton--dark mb-8 h-10 w-full" />
-          <span className="loading-skeleton loading-skeleton--dark h-12 w-full" />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-const ProductDetailDialog = dynamic(() => import("./ProductDetailDialog"), {
-  loading: ProductDialogFallback,
-});
 
 type CategoryFilter = "ALL" | "HOODIES" | "SWEATSHIRTS";
 
@@ -41,7 +19,6 @@ export default function ClothingRail({ products }: { products: Product[] }) {
   const drag = useRef({ active: false, startX: 0, startScroll: 0, moved: false });
   const [dragging, setDragging] = useState(false);
   const [filter, setFilter] = useState<CategoryFilter>("ALL");
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [revealedProductId, setRevealedProductId] = useState<string | null>(null);
 
   const visibleProducts = products.filter((product) =>
@@ -63,12 +40,6 @@ export default function ClothingRail({ products }: { products: Product[] }) {
     setFilter(option);
     railRef.current?.scrollTo({ left: 0, behavior: "instant" });
   };
-
-  const openProduct = (product: Product) => {
-    setSelectedProduct(product);
-  };
-
-  const closeProduct = useCallback(() => setSelectedProduct(null), []);
 
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.pointerType !== "mouse" || event.button !== 0) return;
@@ -168,10 +139,10 @@ export default function ClothingRail({ products }: { products: Product[] }) {
               const price = getProductPrice(product);
               return (
                 <article className="studio-showroom__piece" key={product.id}>
-                  <button
-                    type="button"
+                  <Link
+                    href={`/products/${encodeURIComponent(product.id)}`}
+                    prefetch={false}
                     className="studio-showroom__garment"
-                    onClick={() => openProduct(product)}
                     onPointerEnter={() => setRevealedProductId(product.id)}
                     onPointerLeave={() => setRevealedProductId(null)}
                     onFocus={() => setRevealedProductId(product.id)}
@@ -211,7 +182,7 @@ export default function ClothingRail({ products }: { products: Product[] }) {
                       <span>{product.name}</span>
                       <span aria-hidden="true">↗</span>
                     </span>
-                  </button>
+                  </Link>
                   <div className="studio-showroom__piece-meta">
                     <span>{product.category}</span>
                     <span>
@@ -235,9 +206,6 @@ export default function ClothingRail({ products }: { products: Product[] }) {
         <p className="studio-showroom__hint">DRAG OR SWIPE TO EXPLORE <span>·</span> SELECT A PIECE FOR DETAILS</p>
       </div>
 
-      {selectedProduct && (
-        <ProductDetailDialog key={selectedProduct.id} product={selectedProduct} onClose={closeProduct} />
-      )}
     </section>
   );
 }
