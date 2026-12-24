@@ -20,13 +20,28 @@ export const productInputSchema = z.object({
   salePrice: z.number().int().min(1).max(10_000_000).nullable(),
   image: z.string().trim().min(1, "Upload a front product image.").max(2048).refine(isAllowedProductImage, "Upload a valid front product image."),
   backImage: z.string().trim().min(1, "Upload a back product image.").max(2048).refine(isAllowedProductImage, "Upload a valid back product image."),
+  galleryImages: z.array(
+    z.string().trim().min(1).max(2048).refine(isAllowedProductImage, "Upload valid product images."),
+  ).min(2, "Upload at least two product gallery images.").max(10, "A product can have up to 10 gallery images.").optional(),
   hangerImage: z.string().trim().min(1, "Upload a front hanger image.").max(2048).refine(isAllowedProductImage, "Upload a valid front hanger image."),
   hangerBackImage: z.string().trim().min(1, "Upload a back hanger image.").max(2048).refine(isAllowedProductImage, "Upload a valid back hanger image."),
   description: z.string().trim().min(1).max(1000),
+  details: z.array(z.string().trim().min(1).max(180)).max(12).default([]),
   colors: z.array(z.string().trim().min(1).max(40)).min(1).max(20),
   sizes: z.array(z.string().trim().min(1).max(20)).min(1).max(20),
   isActive: z.boolean(),
 }).superRefine((product, context) => {
+  if (
+    product.galleryImages &&
+    (product.galleryImages[0] !== product.image || product.galleryImages[1] !== product.backImage)
+  ) {
+    context.addIssue({
+      code: "custom",
+      path: ["galleryImages"],
+      message: "The first two gallery images must match the product's front and back customization images.",
+    });
+  }
+
   if (product.salePrice !== null && product.salePrice >= product.price) {
     context.addIssue({
       code: "custom",

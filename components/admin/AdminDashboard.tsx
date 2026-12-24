@@ -1,8 +1,10 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
+import Image from "next/image";
 import type { Product } from "@/data/products";
 import type { Coupon } from "@/types/coupon";
+import SkeletonBlock from "@/components/ui/SkeletonBlock";
 
 type ProductDraft = {
   name: string;
@@ -11,15 +13,17 @@ type ProductDraft = {
   salePrice: string;
   image: string;
   backImage: string;
+  galleryImages: string[];
   hangerImage: string;
   hangerBackImage: string;
   description: string;
+  details: string;
   colors: string;
   sizes: string;
   isActive: boolean;
 };
 
-type ProductImageTarget = "front" | "back" | "hangerFront" | "hangerBack";
+type ProductImageTarget = "hangerFront" | "hangerBack";
 
 const emptyProduct: ProductDraft = {
   name: "",
@@ -28,9 +32,11 @@ const emptyProduct: ProductDraft = {
   salePrice: "",
   image: "",
   backImage: "",
+  galleryImages: [],
   hangerImage: "",
   hangerBackImage: "",
   description: "",
+  details: "",
   colors: "Black",
   sizes: "S, M, L, XL",
   isActive: true,
@@ -44,9 +50,13 @@ function productDraft(product: Product): ProductDraft {
     salePrice: product.salePrice ? String(product.salePrice) : "",
     image: product.image,
     backImage: product.backImage,
-    hangerImage: product.hangerImage ?? product.image,
-    hangerBackImage: product.hangerBackImage ?? product.backImage,
+    galleryImages: product.galleryImages?.length
+      ? [...product.galleryImages]
+      : [product.image, product.backImage],
+    hangerImage: product.hangerImage ?? "",
+    hangerBackImage: product.hangerBackImage ?? "",
     description: product.description,
+    details: product.details?.join("\n") ?? "",
     colors: product.colors.join(", "),
     sizes: product.sizes.join(", "),
     isActive: product.isActive !== false,
@@ -64,6 +74,10 @@ function splitOptions(value: string) {
   return [...new Set(value.split(",").map((option) => option.trim()).filter(Boolean))];
 }
 
+function splitDetails(value: string) {
+  return [...new Set(value.split(/\r?\n/).map((detail) => detail.trim()).filter(Boolean))];
+}
+
 export default function AdminDashboard() {
   const [products, setProducts] = useState<Product[]>([]);
   const [coupons, setCoupons] = useState<Coupon[]>([]);
@@ -75,6 +89,7 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(true);
   const [savingProduct, setSavingProduct] = useState(false);
   const [uploadingImage, setUploadingImage] = useState<ProductImageTarget | null>(null);
+  const [uploadingGallery, setUploadingGallery] = useState(false);
   const [savingCoupon, setSavingCoupon] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -116,6 +131,23 @@ export default function AdminDashboard() {
     setDraft((current) => ({ ...current, [field]: value }));
   };
 
+  const updateGalleryImages = (galleryImages: string[]) => {
+    setDraft((current) => ({
+      ...current,
+      galleryImages,
+      image: galleryImages[0] ?? "",
+      backImage: galleryImages[1] ?? "",
+    }));
+  };
+
+  const moveGalleryImage = (index: number, offset: -1 | 1) => {
+    const destination = index + offset;
+    if (destination < 0 || destination >= draft.galleryImages.length) return;
+    const galleryImages = [...draft.galleryImages];
+    [galleryImages[index], galleryImages[destination]] = [galleryImages[destination], galleryImages[index]];
+    updateGalleryImages(galleryImages);
+  };
+
   const uploadProductImage = async (
     file: File | undefined,
     target: ProductImageTarget,
@@ -136,14 +168,9 @@ export default function AdminDashboard() {
         method: "POST",
         body,
       });
-      const draftField = {
-        front: "image",
-        back: "backImage",
-        hangerFront: "hangerImage",
-        hangerBack: "hangerBackImage",
-      }[target] as keyof ProductDraft;
+      const draftField = target === "hangerFront" ? "hangerImage" : "hangerBackImage";
       updateDraft(draftField, result.imageUrl);
-      setNotice(`${target === "front" ? "Front" : target === "back" ? "Back" : target === "hangerFront" ? "Hanger front" : "Hanger back"} image uploaded.`);
+      setNotice(`${target === "hangerFront" ? "Front hanger" : "Back hanger"} image uploaded.`);
     } catch (uploadError) {
       setError(uploadError instanceof Error ? uploadError.message : "The image could not be uploaded.");
     } finally {
@@ -151,17 +178,54 @@ export default function AdminDashboard() {
     }
   };
 
+  const uploadProductGallery = async (files: FileList | null) => {
+    const selectedFiles = Array.from(files ?? []);
+    if (!selectedFiles.length) return;
+    if (draft.galleryImages.length + selectedFiles.length > 10) {
+      setError(`Select no more than ${10 - draft.galleryImages.length} additional image(s).`);
+      return;
+    }
+
+    setError("");
+    setNotice("");
+    setUploadingGallery(true);
+    const uploadedImages: string[] = [];
+    const failures: string[] = [];
+
+    for (const file of selectedFiles) {
+      if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > 6 * 1024 * 1024) {
+        failures.push(`${file.name}: choose a PNG, JPG, or WebP image smaller than 6 MB.`);
+        continue;
+      }
+
+      try {
+        const body = new FormData();
+        body.append("file", file);
+        const result = await requestJson<{ imageUrl: string }>("/api/admin/product-images", {
+          method: "POST",
+          body,
+        });
+        uploadedImages.push(result.imageUrl);
+      } catch (uploadError) {
+        failures.push(`${file.name}: ${uploadError instanceof Error ? uploadError.message : "upload failed."}`);
+      }
+    }
+
+    if (uploadedImages.length) {
+      updateGalleryImages([...draft.galleryImages, ...uploadedImages]);
+      setNotice(`${uploadedImages.length} product image${uploadedImages.length === 1 ? "" : "s"} uploaded.`);
+    }
+    if (failures.length) setError(failures.join(" "));
+    setUploadingGallery(false);
+  };
+
   const saveProduct = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
     setNotice("");
 
-    if (!draft.image) {
-      setError("Upload a front product image.");
-      return;
-    }
-    if (!draft.backImage) {
-      setError("Upload a back product image.");
+    if (draft.galleryImages.length < 2) {
+      setError("Upload at least two product gallery images. The first two are used for customization.");
       return;
     }
     if (!draft.hangerImage) {
@@ -179,6 +243,8 @@ export default function AdminDashboard() {
       ...draft,
       price: Number(draft.price),
       salePrice: draft.salePrice.trim() ? Number(draft.salePrice) : null,
+      galleryImages: draft.galleryImages,
+      details: splitDetails(draft.details),
       colors: splitOptions(draft.colors),
       sizes: splitOptions(draft.sizes),
     };
@@ -272,7 +338,13 @@ export default function AdminDashboard() {
       {error && <p role="alert" className="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
       {notice && <p role="status" className="mb-5 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">{notice}</p>}
       {loading ? (
-        <p className="rounded-xl border border-line p-8 text-sm text-muted">Loading store data…</p>
+        <div aria-busy="true" aria-label="Loading store data">
+          <SkeletonBlock className="mb-6 h-24 w-full rounded-xl" />
+          <div className="grid gap-5 md:grid-cols-2" aria-hidden="true">
+            <SkeletonBlock className="h-72 rounded-xl" />
+            <SkeletonBlock className="h-72 rounded-xl" />
+          </div>
+        </div>
       ) : tab === "products" ? (
         <div className="grid gap-8 xl:grid-cols-[minmax(0,1.3fr)_minmax(340px,.7fr)]">
           <section>
@@ -280,7 +352,15 @@ export default function AdminDashboard() {
             <div className="space-y-3">
               {products.map((product) => (
                 <article key={product.id} className="grid gap-4 rounded-xl border border-line bg-white/55 p-4 sm:grid-cols-[88px_minmax(0,1fr)_auto] sm:items-center">
-                  <img src={product.image} alt="" className="h-24 w-full rounded-lg bg-cloth object-contain p-1 sm:w-[88px]" />
+                  <Image
+                    src={product.image}
+                    alt=""
+                    width={176}
+                    height={192}
+                    sizes="(max-width: 640px) 100vw, 88px"
+                    quality={65}
+                    className="h-24 w-full rounded-lg bg-cloth object-contain p-1 sm:w-[88px]"
+                  />
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-semibold">{product.name}</h3>
@@ -295,6 +375,7 @@ export default function AdminDashboard() {
                   </div>
                   <button
                     type="button"
+                    disabled={uploadingGallery || uploadingImage !== null}
                     onClick={() => {
                       setEditingId(product.id);
                       setDraft(productDraft(product));
@@ -302,7 +383,7 @@ export default function AdminDashboard() {
                       setNotice("");
                       window.scrollTo({ top: 0, behavior: "smooth" });
                     }}
-                    className="rounded-lg border border-foreground px-4 py-2.5 text-xs font-bold"
+                    className="rounded-lg border border-foreground px-4 py-2.5 text-xs font-bold disabled:opacity-50"
                   >
                     EDIT
                   </button>
@@ -315,7 +396,7 @@ export default function AdminDashboard() {
             <div className="mb-5 flex items-center justify-between gap-3">
               <h2 className="font-serif text-2xl">{editingId ? "Edit product" : "Add a product"}</h2>
               {editingId && (
-                <button type="button" onClick={() => { setEditingId(null); setDraft(emptyProduct); }} className="text-xs underline text-muted">
+                <button type="button" disabled={uploadingGallery || uploadingImage !== null} onClick={() => { setEditingId(null); setDraft(emptyProduct); }} className="text-xs underline text-muted disabled:opacity-50">
                   Cancel edit
                 </button>
               )}
@@ -343,6 +424,21 @@ export default function AdminDashboard() {
                 Description
                 <textarea required maxLength={1000} rows={3} value={draft.description} onChange={(event) => updateDraft("description", event.target.value)} className={formInputClass} />
               </label>
+              <label className="block text-xs font-semibold">
+                Additional details (one per line)
+                <textarea
+                  maxLength={2200}
+                  rows={4}
+                  value={draft.details}
+                  onChange={(event) => updateDraft("details", event.target.value)}
+                  className={formInputClass}
+                  placeholder="Add fit, material, care, or other product details"
+                  aria-describedby="product-details-help"
+                />
+                <span id="product-details-help" className="mt-1 block text-[11px] font-normal text-muted">
+                  Up to 12 details, with a maximum of 180 characters each.
+                </span>
+              </label>
               <div className="grid grid-cols-2 gap-3">
                 <label className="block text-xs font-semibold">
                   Colors (comma separated)
@@ -353,27 +449,93 @@ export default function AdminDashboard() {
                   <input required value={draft.sizes} onChange={(event) => updateDraft("sizes", event.target.value)} className={formInputClass} />
                 </label>
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                {(["front", "back", "hangerFront", "hangerBack"] as const).map((target) => {
-                  const image = {
-                    front: draft.image,
-                    back: draft.backImage,
-                    hangerFront: draft.hangerImage,
-                    hangerBack: draft.hangerBackImage,
-                  }[target];
-                  const label = {
-                    front: "Front product image",
-                    back: "Back product image",
-                    hangerFront: "Front hanger image",
-                    hangerBack: "Back hanger image",
-                  }[target];
+              <section className="space-y-3" aria-labelledby="product-gallery-title">
+                <div>
+                  <h3 id="product-gallery-title" className="text-xs font-semibold">Product detail images</h3>
+                  <p className="mt-1 text-[11px] font-normal text-muted">
+                    Add 2–10 images. The first two are also used as the front and back customization mockups.
+                  </p>
+                </div>
+                <label className="block text-xs font-semibold">
+                  Add images ({draft.galleryImages.length}/10)
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    multiple
+                    disabled={uploadingGallery || draft.galleryImages.length >= 10}
+                    onChange={(event) => {
+                      void uploadProductGallery(event.target.files);
+                      event.currentTarget.value = "";
+                    }}
+                    className="mt-2 block w-full text-[11px] text-muted file:mr-2 file:rounded-md file:border-0 file:bg-foreground file:px-3 file:py-2 file:text-[10px] file:font-bold file:text-white"
+                  />
+                </label>
+                {uploadingGallery && <p className="text-[11px] text-muted" role="status">Uploading product images…</p>}
+                {draft.galleryImages.length > 0 && (
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {draft.galleryImages.map((image, index) => (
+                      <figure key={`${image}-${index}`} className="overflow-hidden rounded-lg border border-line bg-white/70 p-2">
+                        <div className="relative aspect-[4/5] overflow-hidden rounded-md bg-cloth">
+                          <Image
+                            src={image}
+                            alt={`Product gallery image ${index + 1}`}
+                            fill
+                            sizes="(max-width: 640px) 40vw, 150px"
+                            quality={60}
+                            className="object-contain"
+                          />
+                        </div>
+                        <figcaption className="mt-2 flex items-center justify-between gap-1">
+                          <span className="min-w-0 truncate text-[10px] font-semibold">
+                            {String(index + 1).padStart(2, "0")}
+                            {index === 0 ? " · Front" : index === 1 ? " · Back" : ""}
+                          </span>
+                          <span className="flex shrink-0 gap-1">
+                            <button
+                              type="button"
+                              disabled={uploadingGallery || index === 0}
+                              onClick={() => moveGalleryImage(index, -1)}
+                              aria-label={`Move image ${index + 1} earlier`}
+                              className="rounded border border-line px-1.5 py-1 text-[10px] disabled:opacity-40"
+                            >
+                              ←
+                            </button>
+                            <button
+                              type="button"
+                              disabled={uploadingGallery || index === draft.galleryImages.length - 1}
+                              onClick={() => moveGalleryImage(index, 1)}
+                              aria-label={`Move image ${index + 1} later`}
+                              className="rounded border border-line px-1.5 py-1 text-[10px] disabled:opacity-40"
+                            >
+                              →
+                            </button>
+                            <button
+                              type="button"
+                              disabled={uploadingGallery}
+                              onClick={() => updateGalleryImages(draft.galleryImages.filter((_, itemIndex) => itemIndex !== index))}
+                              aria-label={`Remove product image ${index + 1}`}
+                              className="rounded border border-line px-1.5 py-1 text-[10px] text-red-700 disabled:opacity-40"
+                            >
+                              ×
+                            </button>
+                          </span>
+                        </figcaption>
+                      </figure>
+                    ))}
+                  </div>
+                )}
+              </section>
+              <div className="grid grid-cols-2 gap-3 border-t border-line pt-4">
+                {(["hangerFront", "hangerBack"] as const).map((target) => {
+                  const image = target === "hangerFront" ? draft.hangerImage : draft.hangerBackImage;
+                  const label = target === "hangerFront" ? "Front hanger image" : "Back hanger image";
                   return (
                     <label key={target} className="block text-xs font-semibold">
                       {label}
                       <input
                         type="file"
                         accept="image/png,image/jpeg,image/webp"
-                        required={!editingId}
+                        required={!image}
                         onChange={(event) => uploadProductImage(event.target.files?.[0], target)}
                         className="mt-2 block w-full text-[11px] text-muted file:mr-2 file:rounded-md file:border-0 file:bg-foreground file:px-3 file:py-2 file:text-[10px] file:font-bold file:text-white"
                       />
@@ -387,7 +549,7 @@ export default function AdminDashboard() {
                 <input type="checkbox" checked={draft.isActive} onChange={(event) => updateDraft("isActive", event.target.checked)} className="size-4 accent-[#292721]" />
                 Product is visible in the store
               </label>
-              <button type="submit" disabled={savingProduct || uploadingImage !== null} className="w-full rounded-lg bg-foreground px-5 py-3.5 text-xs font-bold tracking-[1px] text-white disabled:opacity-60">
+              <button type="submit" disabled={savingProduct || uploadingImage !== null || uploadingGallery} className="w-full rounded-lg bg-foreground px-5 py-3.5 text-xs font-bold tracking-[1px] text-white disabled:opacity-60">
                 {savingProduct ? "SAVING…" : editingId ? "SAVE PRODUCT" : "ADD PRODUCT"}
               </button>
             </form>

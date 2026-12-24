@@ -3,7 +3,7 @@ import "server-only";
 import type { OrderRequest } from "@/lib/order-schema";
 import { getCoupon, getCouponDiscount } from "@/lib/coupons";
 import { getProductPrice } from "@/lib/product-pricing";
-import { getProducts } from "@/lib/product-catalog";
+import { getProductsByIds } from "@/lib/product-catalog";
 
 export class CheckoutQuoteError extends Error {}
 
@@ -11,9 +11,11 @@ export async function createCheckoutQuote(
   requestedItems: OrderRequest["items"],
   couponCode?: string,
 ) {
-  const products = await getProducts();
+  const products = await getProductsByIds(requestedItems.map((item) => item.productId));
+  const productsById = new Map(products.map((product) => [product.id, product]));
   const items = requestedItems.map((requestedItem) => {
-    const product = products.find((candidate) => candidate.id === requestedItem.productId);
+    const product = productsById.get(requestedItem.productId);
+    const normalizedCategory = product?.category.trim().toLowerCase().replace(/s$/, "");
     if (
       !product ||
       !product.sizes.includes(requestedItem.size) ||
@@ -22,12 +24,12 @@ export async function createCheckoutQuote(
       throw new CheckoutQuoteError("One of the selected products or options is no longer available.");
     }
 
-    if (requestedItem.customDesign && !["Hoodies", "Sweatshirts"].includes(product.category)) {
+    if (requestedItem.customDesign && !["hoodie", "sweatshirt"].includes(normalizedCategory ?? "")) {
       throw new CheckoutQuoteError("Custom printing is not available for this product.");
     }
 
     const printPrice = requestedItem.customDesign
-      ? product.category === "Hoodies" ? 500 : 450
+      ? normalizedCategory === "hoodie" ? 500 : 450
       : 0;
     return {
       productId: product.id,

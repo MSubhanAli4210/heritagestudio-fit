@@ -20,7 +20,7 @@ export function getMongoClient() {
   }
 
   const client = new MongoClient(uri, options);
-  if (process.env.NODE_ENV !== "production") globalThis.heuristicMongoClient = client;
+  globalThis.heuristicMongoClient = client;
   return client;
 }
 
@@ -33,8 +33,14 @@ export async function getDatabase() {
     database.collection("orders").createIndex({ userId: 1, createdAt: -1 }),
     database.collection("rateLimits").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     database.collection("products").createIndex({ id: 1 }, { unique: true }),
+    database.collection("products").createIndex({ createdAt: -1 }),
     database.collection("coupons").createIndex({ code: 1 }, { unique: true }),
   ]).then(() => undefined);
-  await globalThis.heuristicMongoIndexesPromise;
+  try {
+    await globalThis.heuristicMongoIndexesPromise;
+  } catch (error) {
+    globalThis.heuristicMongoIndexesPromise = undefined;
+    throw error;
+  }
   return database;
 }

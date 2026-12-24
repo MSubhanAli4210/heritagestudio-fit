@@ -2,13 +2,16 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import Navbar from "@/components/layout/Navbar";
 import { cartSubtotal, readCart, setCartItemQuantity, writeCart } from "@/lib/cart";
 import type { CartItem } from "@/types/cart";
 import { requestCheckoutQuote, updateCartPrices } from "@/lib/client-checkout";
+import SkeletonBlock from "@/components/ui/SkeletonBlock";
 
 export default function CartPage() {
-  const [items, setItems] = useState<CartItem[]>(() => readCart());
+  const [items, setItems] = useState<CartItem[]>([]);
+  const [cartReady, setCartReady] = useState(false);
   const [pricingError, setPricingError] = useState("");
 
   const refreshPrices = useCallback((cartItems: CartItem[]) => {
@@ -24,7 +27,17 @@ export default function CartPage() {
   }, []);
 
   useEffect(() => {
-    void refreshPrices(readCart());
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      const storedItems = readCart();
+      setItems(storedItems);
+      setCartReady(true);
+      void refreshPrices(storedItems);
+    });
+    return () => {
+      active = false;
+    };
   }, [refreshPrices]);
 
   const updateQuantity = (id: string, quantity: number) => {
@@ -48,7 +61,26 @@ export default function CartPage() {
         <p className="text-[10px] font-bold tracking-[3px] text-accent">YOUR SELECTION</p>
         <h1 className="mb-8 mt-2 font-serif text-[clamp(36px,5vw,52px)]">Shopping bag</h1>
 
-        {items.length === 0 ? (
+        {!cartReady ? (
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]" aria-busy="true" aria-label="Loading bag">
+            <div className="divide-y divide-line border-y border-line" aria-hidden="true">
+              {[0, 1].map((item) => (
+                <div className="flex gap-5 py-5" key={item}>
+                  <SkeletonBlock className="h-36 w-32 shrink-0 rounded-lg" />
+                  <div className="flex flex-1 flex-col justify-between py-2">
+                    <SkeletonBlock className="h-5 w-48 max-w-full" />
+                    <SkeletonBlock className="h-9 w-36" />
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="h-52 rounded-xl bg-card p-6" aria-hidden="true">
+              <SkeletonBlock className="mb-8 h-6 w-40" />
+              <SkeletonBlock className="mb-4 h-4 w-full" />
+              <SkeletonBlock className="h-12 w-full" />
+            </div>
+          </div>
+        ) : items.length === 0 ? (
           <div className="rounded-2xl border border-line bg-card px-6 py-16 text-center">
             <p className="mb-5 font-serif text-2xl">Your bag is empty</p>
             <Link href="/customize" className="inline-flex bg-foreground px-6 py-3.5 text-xs font-bold tracking-[1px] text-white">
@@ -60,8 +92,15 @@ export default function CartPage() {
             <div className="divide-y divide-line border-y border-line">
               {items.map((item) => (
                 <article key={item.id} className="grid grid-cols-[110px_1fr] gap-4 py-5 md:grid-cols-[150px_1fr] md:gap-6">
-                  <div className="relative overflow-hidden rounded-lg bg-cloth">
-                    <img src={item.image} alt={item.name} className="h-32 w-full object-contain p-2 md:h-40" />
+                  <div className="relative h-32 overflow-hidden rounded-lg bg-cloth md:h-40">
+                    <Image
+                      src={item.image}
+                      alt={item.name}
+                      fill
+                      sizes="(max-width: 768px) 110px, 150px"
+                      quality={65}
+                      className="object-contain p-2"
+                    />
                     {item.customDesign?.imageUrl && (
                       <div
                         className="absolute -translate-x-1/2 -translate-y-1/2 overflow-hidden"
@@ -81,10 +120,13 @@ export default function CartPage() {
                           WebkitMaskComposite: "source-in",
                         }}
                       >
-                        <img
+                        <Image
                           src={item.customDesign.imageUrl}
                           alt=""
-                          className="h-full w-full object-contain"
+                          fill
+                          sizes="(max-width: 1024px) 50vw, 25vw"
+                          quality={65}
+                          className="object-contain"
                           style={{ opacity: (100 - item.customDesign.transparency) / 100 }}
                         />
                         <span

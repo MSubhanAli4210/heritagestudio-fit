@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
 import type { Order } from "@/types/order";
+import SkeletonBlock from "@/components/ui/SkeletonBlock";
 
 export default function OrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
@@ -40,7 +41,15 @@ export default function OrdersPage() {
         <h1 className="mb-8 mt-2 font-serif text-[clamp(36px,5vw,52px)]">Your orders</h1>
 
         {loading ? (
-          <p className="rounded-xl border border-line p-8 text-sm text-muted">Loading your orders…</p>
+          <div className="space-y-5" aria-busy="true" aria-label="Loading orders" aria-hidden="true">
+            {[0, 1].map((item) => (
+              <div className="space-y-5 rounded-xl border border-line p-6" key={item}>
+                <SkeletonBlock className="h-10 w-full" />
+                <SkeletonBlock className="h-20 w-full" />
+                <SkeletonBlock className="h-8 w-40" />
+              </div>
+            ))}
+          </div>
         ) : error ? (
           <p role="alert" className="rounded-xl border border-line p-8 text-sm text-red-700">{error}</p>
         ) : orders.length === 0 ? (
