@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
 import ProductOptions from "@/components/products/ProductOptions";
 import ProductGallery from "@/components/products/ProductGallery";
@@ -11,6 +12,11 @@ import type { Metadata } from "next";
 type ProductPageProps = {
   params: Promise<{ slug: string }>;
 };
+
+function isCustomizable(category: string) {
+  const normalized = category.trim().toUpperCase().replace(/S$/, "");
+  return normalized === "HOODIE" || normalized === "SWEATSHIRT";
+}
 
 export function generateStaticParams() {
   return builtInProducts.map((product) => ({ slug: product.id }));
@@ -128,6 +134,15 @@ async function ProductDetails({ params }: { params: Promise<{ slug: string }> })
         <p className="mb-7 text-base font-medium leading-[1.8] text-foreground/80">
           {product.description}
         </p>
+
+        {isCustomizable(product.category) && (
+          <Link
+            href={`/customize?product=${encodeURIComponent(product.id)}`}
+            className="mb-6 inline-flex min-h-12 items-center bg-foreground px-7 py-4 text-sm font-bold tracking-[1px] text-white transition hover:-translate-y-0.5 hover:bg-accent-dark"
+          >
+            CUSTOMIZE THIS <span className="ml-3" aria-hidden="true">↗</span>
+          </Link>
+        )}
 
         <ProductOptions
           sizes={product.sizes}

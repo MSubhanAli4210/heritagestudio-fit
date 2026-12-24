@@ -1,21 +1,21 @@
 import { connection } from "next/server";
 import ClothingRail from "@/components/showroom/ClothingRail";
 import CreationsGallery from "@/components/home/CreationsGallery";
-import { getProductPage } from "@/lib/product-catalog";
+import { getProducts } from "@/lib/product-catalog";
 
 export default async function HomeCatalog() {
   await connection();
-  const page = await getProductPage({ page: 1, pageSize: 24 });
-  const showroomProducts = page.products.slice(0, 8);
+  const products = await getProducts();
+  const pageSize = 24;
 
   return (
     <>
-      <ClothingRail products={showroomProducts} />
+      <ClothingRail products={products} />
       <CreationsGallery
-        initialProducts={page.products}
-        initialPage={page.page}
-        pageSize={page.pageSize}
-        total={page.total}
+        initialProducts={products.slice(0, pageSize)}
+        initialPage={1}
+        pageSize={pageSize}
+        total={products.length}
       />
     </>
   );
