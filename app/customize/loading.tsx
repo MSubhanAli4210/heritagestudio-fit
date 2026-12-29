@@ -1,5 +1,11 @@
-import PageSkeleton from "@/components/ui/PageSkeleton";
+import Navbar from "@/components/layout/Navbar";
+import ComingSoonBanner from "@/components/customize/ComingSoonBanner";
 
 export default function Loading() {
-  return <PageSkeleton variant="editor" />;
+  return (
+    <main>
+      <Navbar />
+      <ComingSoonBanner />
+    </main>
+  );
 }

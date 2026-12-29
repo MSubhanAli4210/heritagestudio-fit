@@ -1,13 +1,11 @@
 import Navbar from "@/components/layout/Navbar";
-import Footer from "@/components/layout/Footer";
-import type { Metadata } from "next";
+import { createPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "About Heritage Studio",
-  description:
-    "Learn about Heritage Studio and our process for turning personal ideas into premium custom apparel.",
-  alternates: { canonical: "/about" },
-};
+export const metadata = createPageMetadata({
+  title: "Our Story",
+  description: "Learn how Heritage Studio brings painting, jewelry, and printmaking together to create premium custom apparel.",
+  canonical: "/about",
+});
 
 export default function AboutPage() {
   return (
@@ -68,7 +66,6 @@ export default function AboutPage() {
           </div>
         </div>
       </section>
-      <Footer />
     </main>
   );
 }

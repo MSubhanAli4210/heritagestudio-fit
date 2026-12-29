@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import React, { useRef, useState } from "react";
 import type { Product } from "@/data/products";
-import { getProductPrice, getSalePercent } from "@/lib/product-pricing";
+import { getProductPrice, getSaleAmount } from "@/lib/product-pricing";
 
 type CategoryFilter = "ALL" | "HOODIES" | "SWEATSHIRTS";
 
@@ -20,6 +20,7 @@ export default function ClothingRail({ products }: { products: Product[] }) {
   const [dragging, setDragging] = useState(false);
   const [filter, setFilter] = useState<CategoryFilter>("ALL");
   const [revealedProductId, setRevealedProductId] = useState<string | null>(null);
+  const [flippedProductId, setFlippedProductId] = useState<string | null>(null);
 
   const visibleProducts = products.filter((product) =>
     filter === "ALL" || normalizedCategory(product.category) === filter.slice(0, -1)
@@ -137,58 +138,76 @@ export default function ClothingRail({ products }: { products: Product[] }) {
             <div className="studio-showroom__railbar" aria-hidden="true" />
             {visibleProducts.map((product) => {
               const price = getProductPrice(product);
+              const showBack = revealedProductId === product.id || flippedProductId === product.id;
               return (
                 <article className="studio-showroom__piece" key={product.id}>
                   <Link
                     href={`/products/${encodeURIComponent(product.id)}`}
                     prefetch={false}
                     className="studio-showroom__garment"
-                    onPointerEnter={() => setRevealedProductId(product.id)}
-                    onPointerLeave={() => setRevealedProductId(null)}
+                    onPointerEnter={(event) => {
+                      if (event.pointerType === "mouse") setRevealedProductId(product.id);
+                    }}
+                    onPointerLeave={(event) => {
+                      if (event.pointerType === "mouse") setRevealedProductId(null);
+                    }}
                     onFocus={() => setRevealedProductId(product.id)}
                     onBlur={() => setRevealedProductId(null)}
                     aria-label={`View ${product.name}`}
                   >
-                    <svg className="studio-showroom__hanger" viewBox="0 0 160 116" aria-hidden="true">
-                      <path d="M80 27c0-15 19-17 19-5 0 8-11 10-19 18L13 88c43-9 91-9 134 0L80 40" />
-                      <path className="studio-showroom__hanger-highlight" d="M81 25c0-6 7-8 11-4M78 42 35 73M82 42 125 73" />
-                    </svg>
-                    <span className="studio-showroom__art">
-                      <span className="studio-showroom__spotlight" />
-                      <Image
-                        src={product.hangerImage ?? product.image}
-                        alt={product.name}
-                        fill
-                        sizes="(max-width: 640px) 76vw, (max-width: 1024px) 38vw, 25vw"
-                        quality={65}
-                        loading="lazy"
-                        draggable={false}
-                        className="studio-showroom__image studio-showroom__image--front"
-                      />
-                      {revealedProductId === product.id && (product.hangerBackImage ?? product.backImage) && (
+                    <span className="studio-showroom__display">
+                      <svg className="studio-showroom__hanger" viewBox="0 0 160 116" aria-hidden="true">
+                        <path d="M80 27c0-15 19-17 19-5 0 8-11 10-19 18L13 88c43-9 91-9 134 0L80 40" />
+                        <path className="studio-showroom__hanger-highlight" d="M81 25c0-6 7-8 11-4M78 42 35 73M82 42 125 73" />
+                      </svg>
+                      <span className="studio-showroom__art">
+                        <span className="studio-showroom__spotlight" />
                         <Image
-                          src={product.hangerBackImage ?? product.backImage}
-                          alt={`${product.name}, back view`}
+                          src={product.hangerImage ?? product.image}
+                          alt={product.name}
                           fill
                           sizes="(max-width: 640px) 76vw, (max-width: 1024px) 38vw, 25vw"
                           quality={65}
                           loading="lazy"
                           draggable={false}
-                          className="studio-showroom__image studio-showroom__image--back"
+                          className="studio-showroom__image studio-showroom__image--front"
                         />
-                      )}
+                        {showBack && (product.hangerBackImage ?? product.backImage) && (
+                          <Image
+                            src={product.hangerBackImage ?? product.backImage}
+                            alt={`${product.name}, back view`}
+                            fill
+                            sizes="(max-width: 640px) 76vw, (max-width: 1024px) 38vw, 25vw"
+                            quality={65}
+                            loading="lazy"
+                            draggable={false}
+                            className="studio-showroom__image studio-showroom__image--back is-visible"
+                          />
+                        )}
+                      </span>
                     </span>
                     <span className="studio-showroom__piece-caption">
                       <span>{product.name}</span>
                       <span aria-hidden="true">↗</span>
                     </span>
                   </Link>
+                  <button
+                    type="button"
+                    className="studio-showroom__view-toggle"
+                    aria-label={`${flippedProductId === product.id ? "Show front" : "Show back"} of ${product.name}`}
+                    aria-pressed={flippedProductId === product.id}
+                    onClick={() => setFlippedProductId((current) =>
+                      current === product.id ? null : product.id
+                    )}
+                  >
+                    {flippedProductId === product.id ? "FRONT" : "BACK"}
+                  </button>
                   <div className="studio-showroom__piece-meta">
                     <span>{product.category}</span>
                     <span>
                       Rs. {price.toLocaleString("en-PK")}
-                      {getSalePercent(product) > 0 && (
-                        <span className="studio-showroom__sale"> {getSalePercent(product)}% OFF</span>
+                      {getSaleAmount(product) > 0 && (
+                        <span className="studio-showroom__sale"> SAVE RS. {getSaleAmount(product).toLocaleString("en-PK")}</span>
                       )}
                     </span>
                   </div>

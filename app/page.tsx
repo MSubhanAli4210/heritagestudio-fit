@@ -2,17 +2,15 @@ import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
-import Footer from "@/components/layout/Footer";
 import HomeCatalog from "@/components/home/HomeCatalog";
 import { HomeCatalogSkeleton } from "@/components/ui/PageSkeleton";
-import type { Metadata } from "next";
+import { createPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata = createPageMetadata({
   title: "Custom Hoodies, Sweatshirts & Printed Apparel",
-  description:
-    "Choose premium hoodies and sweatshirts, upload your artwork, preview it, and create custom apparel that expresses you.",
-  alternates: { canonical: "/" },
-};
+  description: "Choose premium hoodies and sweatshirts, upload your artwork, preview it, and create custom apparel that expresses you.",
+  canonical: "/",
+});
 
 const steps = [
   { n: "01", icon: "♧", title: "Choose Garment", text: "Select a shirt, hoodie or sweatshirt." },
@@ -102,8 +100,6 @@ export default function Home() {
           </div>
         ))}
       </section>
-
-      <Footer />
     </main>
   );
 }

@@ -1,14 +1,13 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
 import { blogArticles } from "@/lib/blog";
+import { createPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Custom Apparel Blog",
-  description:
-    "Explore practical guides about custom hoodies, clothing printing, artwork preparation, and streetwear design.",
-  alternates: { canonical: "/blog" },
-};
+export const metadata = createPageMetadata({
+  title: "Custom Apparel Journal",
+  description: "Explore practical guides about custom hoodies, clothing printing, artwork preparation, and streetwear design.",
+  canonical: "/blog",
+});
 
 export default function BlogPage() {
   return (

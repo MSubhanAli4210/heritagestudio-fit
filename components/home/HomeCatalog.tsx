@@ -1,16 +1,17 @@
 import { connection } from "next/server";
 import ClothingRail from "@/components/showroom/ClothingRail";
 import CreationsGallery from "@/components/home/CreationsGallery";
-import { getProducts } from "@/lib/product-catalog";
+import { getProducts, getRailProductOrder, orderProductsForRail } from "@/lib/product-catalog";
 
 export default async function HomeCatalog() {
   await connection();
-  const products = await getProducts();
+  const [products, railOrder] = await Promise.all([getProducts(), getRailProductOrder()]);
+  const railProducts = orderProductsForRail(products, railOrder);
   const pageSize = 24;
 
   return (
     <>
-      <ClothingRail products={products} />
+      <ClothingRail products={railProducts} />
       <CreationsGallery
         initialProducts={products.slice(0, pageSize)}
         initialPage={1}

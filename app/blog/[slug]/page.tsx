@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import Navbar from "@/components/layout/Navbar";
 import { blogArticles, getBlogArticle } from "@/lib/blog";
+import { createPageMetadata } from "@/lib/seo";
 
 type ArticlePageProps = {
   params: Promise<{ slug: string }>;
@@ -19,18 +20,13 @@ export async function generateMetadata({
   const article = getBlogArticle(slug);
   if (!article) return {};
 
-  return {
+  return createPageMetadata({
     title: article.title,
     description: article.description,
-    alternates: { canonical: `/blog/${article.slug}` },
-    openGraph: {
-      type: "article",
-      title: article.title,
-      description: article.description,
-      url: `/blog/${article.slug}`,
-      publishedTime: article.publishedAt,
-    },
-  };
+    canonical: `/blog/${article.slug}`,
+    type: "article",
+    publishedTime: article.publishedAt,
+  });
 }
 
 export default async function BlogArticlePage({ params }: ArticlePageProps) {

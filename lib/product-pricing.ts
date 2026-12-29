@@ -7,9 +7,6 @@ export function getProductPrice(product: Pick<Product, "price" | "salePrice">) {
     : product.price;
 }
 
-export function getSalePercent(product: Pick<Product, "price" | "salePrice">) {
-  const salePrice = getProductPrice(product);
-  return salePrice < product.price
-    ? Math.round((1 - salePrice / product.price) * 100)
-    : 0;
+export function getSaleAmount(product: Pick<Product, "price" | "salePrice">) {
+  return product.price - getProductPrice(product);
 }

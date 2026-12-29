@@ -88,6 +88,7 @@ export default function AdminDashboard() {
   const [couponValue, setCouponValue] = useState("");
   const [loading, setLoading] = useState(true);
   const [savingProduct, setSavingProduct] = useState(false);
+  const [savingOrder, setSavingOrder] = useState(false);
   const [uploadingImage, setUploadingImage] = useState<ProductImageTarget | null>(null);
   const [uploadingGallery, setUploadingGallery] = useState(false);
   const [savingCoupon, setSavingCoupon] = useState(false);
@@ -269,6 +270,37 @@ export default function AdminDashboard() {
     }
   };
 
+  const moveProduct = async (index: number, offset: -1 | 1) => {
+    const destination = index + offset;
+    if (savingOrder || destination < 0 || destination >= products.length) return;
+
+    const previousProducts = products;
+    const reorderedProducts = [...products];
+    [reorderedProducts[index], reorderedProducts[destination]] = [
+      reorderedProducts[destination],
+      reorderedProducts[index],
+    ];
+    setProducts(reorderedProducts);
+    setError("");
+    setNotice("");
+    setSavingOrder(true);
+
+    try {
+      const result = await requestJson<{ products: Product[] }>("/api/admin/products/order", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ productIds: reorderedProducts.map((product) => product.id) }),
+      });
+      setProducts(result.products);
+      setNotice("Hanger rail order saved.");
+    } catch (orderError) {
+      setProducts(previousProducts);
+      setError(orderError instanceof Error ? orderError.message : "The hanger rail order could not be saved.");
+    } finally {
+      setSavingOrder(false);
+    }
+  };
+
   const createCoupon = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
@@ -348,9 +380,15 @@ export default function AdminDashboard() {
       ) : tab === "products" ? (
         <div className="grid gap-8 xl:grid-cols-[minmax(0,1.3fr)_minmax(340px,.7fr)]">
           <section>
-            <h2 className="mb-4 font-serif text-2xl">Product catalog</h2>
+            <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <h2 className="font-serif text-2xl">Product catalog</h2>
+                <p className="mt-1 text-xs text-muted">Use the arrows to arrange products on the hanger rail.</p>
+              </div>
+              {savingOrder && <p role="status" className="text-xs text-muted">Saving rail order…</p>}
+            </div>
             <div className="space-y-3">
-              {products.map((product) => (
+              {products.map((product, index) => (
                 <article key={product.id} className="grid gap-4 rounded-xl border border-line bg-white/55 p-4 sm:grid-cols-[88px_minmax(0,1fr)_auto] sm:items-center">
                   <Image
                     src={product.image}
@@ -373,20 +411,41 @@ export default function AdminDashboard() {
                       {product.salePrice && <span className="ml-2 text-xs font-normal text-muted line-through">Rs. {product.price.toLocaleString("en-PK")}</span>}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    disabled={uploadingGallery || uploadingImage !== null}
-                    onClick={() => {
-                      setEditingId(product.id);
-                      setDraft(productDraft(product));
-                      setError("");
-                      setNotice("");
-                      window.scrollTo({ top: 0, behavior: "smooth" });
-                    }}
-                    className="rounded-lg border border-foreground px-4 py-2.5 text-xs font-bold disabled:opacity-50"
-                  >
-                    EDIT
-                  </button>
+                  <div className="flex items-center gap-2 sm:justify-end">
+                    <span className="min-w-6 text-center text-xs text-muted">{String(index + 1).padStart(2, "0")}</span>
+                    <button
+                      type="button"
+                      disabled={savingOrder || index === 0}
+                      onClick={() => void moveProduct(index, -1)}
+                      aria-label={`Move ${product.name} earlier on the hanger rail`}
+                      className="rounded-lg border border-line px-2.5 py-2 text-xs font-bold disabled:opacity-40"
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      disabled={savingOrder || index === products.length - 1}
+                      onClick={() => void moveProduct(index, 1)}
+                      aria-label={`Move ${product.name} later on the hanger rail`}
+                      className="rounded-lg border border-line px-2.5 py-2 text-xs font-bold disabled:opacity-40"
+                    >
+                      ↓
+                    </button>
+                    <button
+                      type="button"
+                      disabled={savingOrder || uploadingGallery || uploadingImage !== null}
+                      onClick={() => {
+                        setEditingId(product.id);
+                        setDraft(productDraft(product));
+                        setError("");
+                        setNotice("");
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                      }}
+                      className="rounded-lg border border-foreground px-4 py-2.5 text-xs font-bold disabled:opacity-50"
+                    >
+                      EDIT
+                    </button>
+                  </div>
                 </article>
               ))}
             </div>

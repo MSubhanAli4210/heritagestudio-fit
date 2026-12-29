@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import type { Product } from "@/data/products";
-import { getProductPrice, getSalePercent } from "@/lib/product-pricing";
+import { getProductPrice, getSaleAmount } from "@/lib/product-pricing";
 
 type ProductPageResponse = {
   products: Product[];
@@ -168,7 +168,7 @@ export default function CreationsGallery({
                           <span className="studio-creations__original-price">
                             Rs. {product.price.toLocaleString("en-PK")}
                           </span>
-                          <span className="studio-creations__sale">{getSalePercent(product)}% OFF</span>
+                          <span className="studio-creations__sale">SAVE RS. {getSaleAmount(product).toLocaleString("en-PK")}</span>
                         </>
                       )}
                     </p>

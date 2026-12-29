@@ -12,6 +12,13 @@ type StoredProduct = Product & {
 
 type ProductRecord = StoredProduct & { _id?: unknown };
 
+type RailProductOrder = {
+  _id: string;
+  productIds: string[];
+};
+
+export const RAIL_PRODUCT_ORDER_ID = "hanger-rail";
+
 type ProductPageOptions = {
   page?: number;
   pageSize?: number;
@@ -89,6 +96,26 @@ function normalizedPage(value: number | undefined, fallback: number, maximum: nu
   return Number.isInteger(value) && value !== undefined
     ? Math.max(1, Math.min(value, maximum))
     : fallback;
+}
+
+export async function getRailProductOrder() {
+  const database = await getDatabase();
+  const settings = await database
+    .collection<RailProductOrder>("catalogSettings")
+    .findOne({ _id: RAIL_PRODUCT_ORDER_ID });
+  return settings?.productIds ?? [];
+}
+
+export function orderProductsForRail(productList: Product[], productIds: string[]) {
+  const savedPositions = new Map(productIds.map((id, index) => [id, index]));
+
+  return productList
+    .map((product, index) => ({
+      product,
+      position: savedPositions.get(product.id) ?? productIds.length + index,
+    }))
+    .sort((left, right) => left.position - right.position)
+    .map(({ product }) => product);
 }
 
 export async function getProducts({ includeInactive = false }: { includeInactive?: boolean } = {}) {

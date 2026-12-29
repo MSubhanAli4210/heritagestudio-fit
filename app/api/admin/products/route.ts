@@ -2,7 +2,7 @@ import { products as builtInProducts, type Product } from "@/data/products";
 import { getAdminApiError } from "@/lib/authorization";
 import { getDatabase } from "@/lib/mongodb";
 import { productInputSchema } from "@/lib/product-schema";
-import { getProducts } from "@/lib/product-catalog";
+import { getProducts, getRailProductOrder, orderProductsForRail } from "@/lib/product-catalog";
 
 type ProductRecord = Product & { createdAt: string; updatedAt: string };
 
@@ -25,7 +25,11 @@ export async function GET() {
   if (accessError) return accessError;
 
   try {
-    return Response.json({ products: await getProducts({ includeInactive: true }) });
+    const [products, productOrder] = await Promise.all([
+      getProducts({ includeInactive: true }),
+      getRailProductOrder(),
+    ]);
+    return Response.json({ products: orderProductsForRail(products, productOrder) });
   } catch (error) {
     console.error("Could not load admin products:", error);
     return Response.json({ error: "Products are temporarily unavailable." }, { status: 503 });
