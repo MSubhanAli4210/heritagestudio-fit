@@ -1,14 +1,12 @@
 import Navbar from "@/components/layout/Navbar";
-import Footer from "@/components/layout/Footer";
 import SocialLinks from "@/components/layout/SocialLinks";
-import type { Metadata } from "next";
+import { createPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata = createPageMetadata({
   title: "Contact the Studio",
-  description:
-    "Contact Heritage Studio for custom order and artwork questions.",
-  alternates: { canonical: "/contact" },
-};
+  description: "Contact Heritage Studio for help with custom apparel, artwork, sizing, or an order.",
+  canonical: "/contact",
+});
 
 export default function ContactPage() {
   return (
@@ -41,7 +39,6 @@ export default function ContactPage() {
           </div>
         </div>
       </section>
-      <Footer />
     </main>
   );
 }

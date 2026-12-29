@@ -3,9 +3,12 @@ import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
 import ProductOptions from "@/components/products/ProductOptions";
 import ProductGallery from "@/components/products/ProductGallery";
-import { getProductById } from "@/lib/product-catalog";
-import { getProductPrice, getSalePercent } from "@/lib/product-pricing";
-import { products as builtInProducts } from "@/data/products";
+import RelatedProducts from "@/components/products/RelatedProducts";
+import ProductInformationAccordion from "@/components/products/ProductInformationAccordion";
+import { getProductById, getProducts } from "@/lib/product-catalog";
+import { getProductPrice, getSaleAmount } from "@/lib/product-pricing";
+import { products as builtInProducts, type Product } from "@/data/products";
+import { createPageMetadata } from "@/lib/seo";
 import { connection } from "next/server";
 import type { Metadata } from "next";
 
@@ -16,6 +19,19 @@ type ProductPageProps = {
 function isCustomizable(category: string) {
   const normalized = category.trim().toUpperCase().replace(/S$/, "");
   return normalized === "HOODIE" || normalized === "SWEATSHIRT";
+}
+
+function getRelatedProducts(currentProductId: string, category: string, products: Product[]) {
+  const normalizedCategory = category.trim().toLowerCase().replace(/s$/, "");
+
+  return products
+    .filter((product) => product.id !== currentProductId)
+    .sort((left, right) => {
+      const leftMatches = left.category.trim().toLowerCase().replace(/s$/, "") === normalizedCategory;
+      const rightMatches = right.category.trim().toLowerCase().replace(/s$/, "") === normalizedCategory;
+      return Number(rightMatches) - Number(leftMatches);
+    })
+    .slice(0, 4);
 }
 
 export function generateStaticParams() {
@@ -33,24 +49,12 @@ export async function generateMetadata({
     ? product.galleryImages
     : [...new Set([product.image, product.backImage])];
 
-  return {
+  return createPageMetadata({
     title: product.name,
     description: product.description,
-    alternates: { canonical: `/products/${product.id}` },
-    openGraph: {
-      type: "website",
-      title: product.name,
-      description: product.description,
-      url: `/products/${product.id}`,
-      images: galleryImages.map((url) => ({ url, alt: product.name })),
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: product.name,
-      description: product.description,
-      images: galleryImages,
-    },
-  };
+    canonical: `/products/${product.id}`,
+    images: galleryImages,
+  });
 }
 
 export default async function ProductPage({
@@ -69,6 +73,7 @@ async function ProductDetails({ params }: { params: Promise<{ slug: string }> })
   const { slug } = await params;
   const product = await getProductById(slug);
   if (!product) notFound();
+  const relatedProducts = getRelatedProducts(product.id, product.category, await getProducts());
   const currentPrice = getProductPrice(product);
   const galleryImages = product.galleryImages?.length
     ? product.galleryImages
@@ -126,9 +131,9 @@ async function ProductDetails({ params }: { params: Promise<{ slug: string }> })
             </span>
           )}
         </p>
-        {getSalePercent(product) > 0 && (
+        {getSaleAmount(product) > 0 && (
           <p className="mb-5 text-sm font-bold uppercase tracking-[1px] text-[#9a5137]">
-            {getSalePercent(product)}% off
+            Save Rs. {getSaleAmount(product).toLocaleString("en-PK")}
           </p>
         )}
         <p className="mb-7 text-base font-medium leading-[1.8] text-foreground/80">
@@ -154,26 +159,11 @@ async function ProductDetails({ params }: { params: Promise<{ slug: string }> })
             image: product.image,
           }}
         />
+        <ProductInformationAccordion product={product} />
       </div>
       </section>
 
-      {product.details && product.details.length > 0 && (
-        <section className="px-[7%] pb-10 md:pb-[60px]" aria-labelledby="product-details-title">
-          <div className="border-t border-line pt-8">
-            <h2 id="product-details-title" className="mb-5 font-serif text-2xl font-bold">
-              More product details
-            </h2>
-            <ul className="grid gap-x-10 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
-              {product.details.map((detail, index) => (
-                <li key={`${detail}-${index}`} className="flex items-start gap-3 text-sm font-semibold leading-6">
-                  <span className="text-accent" aria-hidden="true">—</span>
-                  <span>{detail}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-      )}
+      <RelatedProducts products={relatedProducts} />
     </>
   );
 }

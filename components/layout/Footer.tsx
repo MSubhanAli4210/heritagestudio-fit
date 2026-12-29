@@ -2,12 +2,12 @@ import Image from "next/image";
 import Link from "next/link";
 import SocialLinks from "@/components/layout/SocialLinks";
 
-const exploreLinks = [
-  { href: "/", label: "Home" },
-  { href: "/shop", label: "Shop / Collection" },
-  { href: "/#our-creations", label: "Our Creations" },
-  { href: "/customize", label: "Design Your Own" },
+const companyPolicyLinks = [
   { href: "/about", label: "About Us" },
+  { href: "/terms-and-conditions", label: "Terms & Conditions" },
+  { href: "/privacy-policy", label: "Privacy Policy" },
+  { href: "/shipping-and-delivery", label: "Shipping & Delivery Policy" },
+  { href: "/exchange-and-returns", label: "Exchange & Return Policy" },
 ];
 
 const supportLinks = [
@@ -42,10 +42,10 @@ export default function Footer() {
             />
           </div>
 
-          <nav className="heritage-footer__column" aria-label="Explore">
-            <h2 className="heritage-footer__label">Explore</h2>
+          <nav className="heritage-footer__column" aria-label="Company and policies">
+            <h2 className="heritage-footer__label">Company &amp; Policies</h2>
             <ul className="heritage-footer__links">
-              {exploreLinks.map((link) => (
+              {companyPolicyLinks.map((link) => (
                 <li key={link.href}>
                   <Link href={link.href} className="heritage-footer__link">
                     {link.label}

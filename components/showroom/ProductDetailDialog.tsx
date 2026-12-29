@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Product } from "@/data/products";
 import { addCartItem } from "@/lib/cart";
-import { getProductPrice, getSalePercent } from "@/lib/product-pricing";
+import { getProductPrice, getSaleAmount } from "@/lib/product-pricing";
 
 function isCustomizable(product: Product) {
   const category = product.category.trim().toUpperCase().replace(/S$/, "");
@@ -88,8 +88,8 @@ export default function ProductDetailDialog({
           <h3 id="studio-product-title">{product.name}</h3>
           <p className="studio-product-dialog__price">
             Rs. {price.toLocaleString("en-PK")}
-            {getSalePercent(product) > 0 && (
-              <span>{getSalePercent(product)}% off</span>
+            {getSaleAmount(product) > 0 && (
+              <span>Save Rs. {getSaleAmount(product).toLocaleString("en-PK")}</span>
             )}
           </p>
           <p className="studio-product-dialog__description">{product.description}</p>

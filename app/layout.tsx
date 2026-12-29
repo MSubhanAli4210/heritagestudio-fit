@@ -1,16 +1,18 @@
 import type { Metadata } from "next";
 import { Inter, Space_Grotesk } from "next/font/google";
+import Footer from "@/components/layout/Footer";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const spaceGrotesk = Space_Grotesk({ subsets: ["latin"], variable: "--font-space-grotesk" });
+const siteUrl = (
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  process.env.BETTER_AUTH_URL ||
+  "http://localhost:3000"
+).replace(/\/$/, "");
 
 export const metadata: Metadata = {
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL ||
-      process.env.BETTER_AUTH_URL ||
-      "http://localhost:3000",
-  ),
+  metadataBase: new URL(siteUrl),
   title: {
     default: "Heritage Studio | Custom Hoodies, Sweatshirts & Printed Apparel",
     template: "%s | Heritage Studio",
@@ -56,8 +58,8 @@ export const metadata: Metadata = {
     images: [
       {
         url: "/images/branding/hero-hoodie.png",
-        width: 1200,
-        height: 630,
+        width: 448,
+        height: 600,
         alt: "Heritage Studio custom apparel",
       },
     ],
@@ -91,6 +93,7 @@ export default function RootLayout({
     <html lang="en" className={`${inter.variable} ${spaceGrotesk.variable}`}>
       <body>
         {children}
+        <Footer />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -99,19 +102,19 @@ export default function RootLayout({
               "@graph": [
                 {
                   "@type": "Organization",
-                  "@id": `${process.env.NEXT_PUBLIC_SITE_URL || process.env.BETTER_AUTH_URL || "http://localhost:3000"}/#organization`,
+                  "@id": `${siteUrl}/#organization`,
                   name: "Heritage Studio",
-                  url: process.env.NEXT_PUBLIC_SITE_URL || process.env.BETTER_AUTH_URL || "http://localhost:3000",
-                  logo: `${process.env.NEXT_PUBLIC_SITE_URL || process.env.BETTER_AUTH_URL || "http://localhost:3000"}/icons/HS%20Logo%20mark%20b.png`,
+                  url: siteUrl,
+                  logo: `${siteUrl}/icons/HS%20Logo%20mark%20b.png`,
                 },
                 {
                   "@type": "WebSite",
-                  "@id": `${process.env.NEXT_PUBLIC_SITE_URL || process.env.BETTER_AUTH_URL || "http://localhost:3000"}/#website`,
-                  url: process.env.NEXT_PUBLIC_SITE_URL || process.env.BETTER_AUTH_URL || "http://localhost:3000",
+                  "@id": `${siteUrl}/#website`,
+                  url: siteUrl,
                   name: "Heritage Studio",
                   inLanguage: "en-PK",
                   publisher: {
-                    "@id": `${process.env.NEXT_PUBLIC_SITE_URL || process.env.BETTER_AUTH_URL || "http://localhost:3000"}/#organization`,
+                    "@id": `${siteUrl}/#organization`,
                   },
                 },
               ],

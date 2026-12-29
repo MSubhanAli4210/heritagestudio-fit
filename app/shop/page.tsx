@@ -1,30 +1,39 @@
-import { Suspense } from "react";
+import { Suspense, cache } from "react";
 import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
 import { ProductGridSkeleton } from "@/components/ui/PageSkeleton";
 import { getProductPage } from "@/lib/product-catalog";
-import { getProductPrice, getSalePercent } from "@/lib/product-pricing";
-import type { Metadata } from "next";
+import { getProductPrice, getSaleAmount } from "@/lib/product-pricing";
+import { createPageMetadata } from "@/lib/seo";
 import Image from "next/image";
-
-export const metadata: Metadata = {
-  title: "Shop Custom Apparel",
-  description:
-    "Browse Heritage Studio hoodies, sweatshirts, and printed apparel. Find premium garments ready to personalize.",
-  alternates: { canonical: "/shop" },
-};
+import type { Metadata } from "next";
 
 type ShopPageProps = {
   searchParams: Promise<{ page?: string }>;
 };
 
 const pageSize = 12;
+const getShopPage = cache((page: number) => getProductPage({ page, pageSize }));
+
+export async function generateMetadata({ searchParams }: ShopPageProps): Promise<Metadata> {
+  const params = await searchParams;
+  const requestedPage = Number(params.page);
+  const requestedPageNumber = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+  const { page } = await getShopPage(requestedPageNumber);
+  const canonical = page > 1 ? `/shop?page=${page}` : "/shop";
+
+  return createPageMetadata({
+    title: page > 1 ? `Shop Hoodies & Sweatshirts - Page ${page}` : "Shop Hoodies & Sweatshirts",
+    description: "Browse Heritage Studio hoodies, sweatshirts, and printed apparel. Find premium garments ready to personalize.",
+    canonical,
+  });
+}
 
 async function ProductGrid({ searchParams }: ShopPageProps) {
   const params = await searchParams;
   const requestedPage = Number(params.page);
   const requestedPageNumber = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
-  const result = await getProductPage({ page: requestedPageNumber, pageSize });
+  const result = await getShopPage(requestedPageNumber);
   const page = result.page;
   const pageCount = Math.ceil(result.total / pageSize);
 
@@ -56,7 +65,7 @@ async function ProductGrid({ searchParams }: ShopPageProps) {
                           Rs. {product.price.toLocaleString("en-PK")}
                         </span>
                         <span className="ml-2 text-[10px] font-bold uppercase text-[#9a5137]">
-                          {getSalePercent(product)}% off
+                          Save Rs. {getSaleAmount(product).toLocaleString("en-PK")}
                         </span>
                       </>
                     )}

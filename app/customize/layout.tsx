@@ -1,11 +1,10 @@
-import type { Metadata } from "next";
+import { createPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Customize Your Apparel",
-  description:
-    "Upload your artwork, preview your design, choose a size and placement, and add custom apparel to your cart.",
-  alternates: { canonical: "/customize" },
-};
+export const metadata = createPageMetadata({
+  title: "Custom Hoodie Studio Coming Soon",
+  description: "Heritage Studio's custom hoodie design studio is coming soon. Discover a preview of the custom apparel experience.",
+  canonical: "/customize",
+});
 
 export default function CustomizeLayout({
   children,
