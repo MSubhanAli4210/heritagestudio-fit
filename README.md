@@ -17,7 +17,7 @@ Set `BETTER_AUTH_URL` to the public origin of the app and generate `BETTER_AUTH_
 
 Email verification and password recovery use Resend. Set `RESEND_API_KEY` and `AUTH_EMAIL_FROM` to a verified sender and domain. For local development, `BETTER_AUTH_URL=http://localhost:3000` is sufficient.
 New order notifications use the same Resend configuration and are sent only to `ORDER_NOTIFICATION_EMAIL`. Set this to the email address that should receive order alerts in `.env` and in the deployment environment.
-Guest checkout is available, but customers must verify their email with a one-time code before placing an order. Codes expire after 10 minutes and are limited to five attempts. Authenticated orders are stored against the signed-in user's ID and remain visible across devices; guest orders remain scoped to the browser visitor cookie.
+Guest checkout is available, but customers must verify their email with a one-time code before placing an order. Codes expire after 10 minutes and are limited to five attempts. Orders begin as `Pending`; admins can confirm, ship, mark delivered, or cancel them. Cancelling a tracked order restores its reserved inventory. Authenticated orders are stored against the signed-in user's ID and remain visible across devices; guest orders remain scoped to the browser visitor cookie.
 
 ## MongoDB Atlas
 

@@ -29,6 +29,7 @@ export async function getDatabase() {
   await client.connect();
   const database = client.db(process.env.MONGODB_DB_NAME || "heuristicstudio");
   globalThis.heuristicMongoIndexesPromise ??= Promise.all([
+    database.collection("orders").createIndex({ id: 1 }, { unique: true }),
     database.collection("orders").createIndex({ visitorTokenHash: 1, createdAt: -1 }),
     database.collection("orders").createIndex({ userId: 1, createdAt: -1 }),
     database.collection("rateLimits").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),

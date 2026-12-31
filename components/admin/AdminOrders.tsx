@@ -4,6 +4,20 @@ import { useCallback, useEffect, useState } from "react";
 import type { Order } from "@/types/order";
 import SkeletonBlock from "@/components/ui/SkeletonBlock";
 
+const statusActions: Record<Order["status"], { status: Order["status"]; label: string }[]> = {
+  Pending: [
+    { status: "Confirmed", label: "Confirm order" },
+    { status: "Cancelled", label: "Cancel order" },
+  ],
+  Confirmed: [
+    { status: "Shipped", label: "Mark shipped" },
+    { status: "Cancelled", label: "Cancel order" },
+  ],
+  Shipped: [{ status: "Delivered", label: "Mark delivered" }],
+  Delivered: [],
+  Cancelled: [],
+};
+
 async function requestOrders() {
   const response = await fetch("/api/admin/orders");
   const result = await response.json() as { orders?: Order[]; error?: string };
@@ -15,6 +29,7 @@ export default function AdminOrders() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -47,6 +62,26 @@ export default function AdminOrders() {
     }
   }, []);
 
+  const updateStatus = async (order: Order, status: Order["status"]) => {
+    setUpdatingOrderId(order.id);
+    setError("");
+    try {
+      const response = await fetch(`/api/admin/orders/${encodeURIComponent(order.id)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      const result = await response.json() as { order?: Order; error?: string };
+      if (!response.ok) throw new Error(result.error || "The order status could not be updated.");
+      if (!result.order) throw new Error("The updated order was not returned.");
+      setOrders((current) => current.map((item) => item.id === result.order?.id ? result.order : item));
+    } catch (updateError) {
+      setError(updateError instanceof Error ? updateError.message : "The order status could not be updated.");
+    } finally {
+      setUpdatingOrderId(null);
+    }
+  };
+
   return (
     <section>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
@@ -57,7 +92,7 @@ export default function AdminOrders() {
         <button
           type="button"
           onClick={() => void refresh()}
-          disabled={loading || refreshing}
+          disabled={loading || refreshing || updatingOrderId !== null}
           className="rounded-lg border border-foreground px-4 py-2.5 text-xs font-bold disabled:opacity-50"
         >
           {refreshing ? "REFRESHING…" : "REFRESH ORDERS"}
@@ -83,7 +118,13 @@ export default function AdminOrders() {
                     {new Date(order.createdAt).toLocaleString("en-PK", { dateStyle: "medium", timeStyle: "short" })}
                   </p>
                 </div>
-                <span className="rounded-full bg-[#dce5d5] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[1px] text-[#4f6445]">
+                <span className={`rounded-full px-3 py-1.5 text-[10px] font-bold uppercase tracking-[1px] ${
+                  order.status === "Pending"
+                    ? "bg-[#f4ead4] text-[#86602a]"
+                    : order.status === "Cancelled"
+                      ? "bg-[#f6e8df] text-[#9a5137]"
+                      : "bg-[#dce5d5] text-[#4f6445]"
+                }`}>
                   {order.status}
                 </span>
               </div>
@@ -113,6 +154,25 @@ export default function AdminOrders() {
                   </p>
                 </div>
               </div>
+              {statusActions[order.status].length > 0 && (
+                <div className="mt-5 flex flex-wrap justify-end gap-2 border-t border-line pt-4">
+                  {statusActions[order.status].map((action) => (
+                    <button
+                      key={action.status}
+                      type="button"
+                      onClick={() => void updateStatus(order, action.status)}
+                      disabled={updatingOrderId !== null}
+                      className={`rounded-lg px-4 py-2.5 text-xs font-bold disabled:opacity-50 ${
+                        action.status === "Cancelled"
+                          ? "border border-[#9a5137] text-[#9a5137]"
+                          : "bg-foreground text-white"
+                      }`}
+                    >
+                      {updatingOrderId === order.id ? "UPDATING…" : action.label}
+                    </button>
+                  ))}
+                </div>
+              )}
             </article>
           ))}
         </div>
