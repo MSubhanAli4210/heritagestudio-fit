@@ -1241,6 +1241,11 @@
     transition: border-color 180ms ease, color 180ms ease, background 180ms ease;
   }
 
+  .studio-product-dialog__choices button:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+
   .studio-product-dialog__choices button:hover,
   .studio-product-dialog__choices button[aria-pressed="true"] {
     border-color: var(--studio-gold);

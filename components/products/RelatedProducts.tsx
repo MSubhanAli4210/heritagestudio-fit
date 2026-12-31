@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Product } from "@/data/products";
 import { getProductPrice, getSaleAmount } from "@/lib/product-pricing";
+import { isProductSoldOut } from "@/lib/product-inventory";
 
 export default function RelatedProducts({ products }: { products: Product[] }) {
   if (products.length === 0) return null;
@@ -33,6 +34,11 @@ export default function RelatedProducts({ products }: { products: Product[] }) {
                     quality={65}
                     className="object-contain p-3 transition-transform duration-300 group-hover:scale-[1.03] group-focus-visible:scale-[1.03]"
                   />
+                  {isProductSoldOut(product) && (
+                    <span className="absolute left-3 top-3 rounded-full bg-foreground px-2.5 py-1 text-[9px] font-bold tracking-[1px] text-white">
+                      SOLD OUT
+                    </span>
+                  )}
                 </div>
                 <div className="mt-3 flex items-start justify-between gap-2">
                   <h3 className="min-w-0 text-sm font-semibold leading-5 group-hover:text-accent">

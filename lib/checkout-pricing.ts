@@ -4,6 +4,7 @@ import type { OrderRequest } from "@/lib/order-schema";
 import { getCoupon, getCouponDiscount } from "@/lib/coupons";
 import { getProductPrice } from "@/lib/product-pricing";
 import { getProductsByIds } from "@/lib/product-catalog";
+import { getSizeInventoryQuantity } from "@/lib/product-inventory";
 
 export class CheckoutQuoteError extends Error {}
 
@@ -13,6 +14,30 @@ export async function createCheckoutQuote(
 ) {
   const products = await getProductsByIds(requestedItems.map((item) => item.productId));
   const productsById = new Map(products.map((product) => [product.id, product]));
+  const requestedQuantities = new Map<string, { productId: string; size: string; quantity: number }>();
+  for (const item of requestedItems) {
+    const key = JSON.stringify([item.productId, item.size]);
+    const current = requestedQuantities.get(key);
+    requestedQuantities.set(key, {
+      productId: item.productId,
+      size: item.size,
+      quantity: (current?.quantity ?? 0) + item.quantity,
+    });
+  }
+
+  for (const { productId, size, quantity } of requestedQuantities.values()) {
+    const product = productsById.get(productId);
+    if (!product) continue;
+    const availableQuantity = getSizeInventoryQuantity(product.sizeInventory, size);
+    if (availableQuantity !== null && quantity > availableQuantity) {
+      throw new CheckoutQuoteError(
+        availableQuantity === 0
+          ? `${product.name} in size ${size} is sold out.`
+          : `Only ${availableQuantity} ${product.name} in size ${size} remain.`
+      );
+    }
+  }
+
   const items = requestedItems.map((requestedItem) => {
     const product = productsById.get(requestedItem.productId);
     const normalizedCategory = product?.category.trim().toLowerCase().replace(/s$/, "");

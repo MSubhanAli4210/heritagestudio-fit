@@ -5,6 +5,7 @@ import Link from "next/link";
 import React, { useRef, useState } from "react";
 import type { Product } from "@/data/products";
 import { getProductPrice, getSaleAmount } from "@/lib/product-pricing";
+import { isProductSoldOut } from "@/lib/product-inventory";
 
 type CategoryFilter = "ALL" | "HOODIES" | "SWEATSHIRTS";
 
@@ -203,7 +204,10 @@ export default function ClothingRail({ products }: { products: Product[] }) {
                     {flippedProductId === product.id ? "FRONT" : "BACK"}
                   </button>
                   <div className="studio-showroom__piece-meta">
-                    <span>{product.category}</span>
+                    <span>
+                      {product.category}
+                      {isProductSoldOut(product) && <span className="ml-2 font-bold text-[#d29272]">SOLD OUT</span>}
+                    </span>
                     <span>
                       Rs. {price.toLocaleString("en-PK")}
                       {getSaleAmount(product) > 0 && (

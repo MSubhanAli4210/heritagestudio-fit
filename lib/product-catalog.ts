@@ -50,6 +50,7 @@ const productProjection = {
   details: 1,
   colors: 1,
   sizes: 1,
+  sizeInventory: 1,
   createdAt: 1,
 } as const;
 
@@ -72,6 +73,7 @@ function toProduct(document: ProductRecord): Product {
     details: document.details,
     colors: document.colors,
     sizes: document.sizes,
+    sizeInventory: document.sizeInventory,
   };
 }
 
@@ -222,6 +224,30 @@ export async function getProductPage({
 
   return {
     products: [...pageBuiltIns, ...pageCustomProducts.map(toProduct)],
+    page,
+    pageSize,
+    total,
+  };
+}
+
+export async function getProductPageInRailOrder({
+  page: requestedPage,
+  pageSize: requestedPageSize,
+  categories,
+}: Pick<ProductPageOptions, "page" | "pageSize" | "categories"> = {}): Promise<ProductPage> {
+  const pageSize = normalizedPage(requestedPageSize, 12, 48);
+  const requestedPageNumber = normalizedPage(requestedPage, 1, Number.MAX_SAFE_INTEGER);
+  const [products, productOrder] = await Promise.all([getProducts(), getRailProductOrder()]);
+  const orderedProducts = orderProductsForRail(
+    products.filter((product) => matchesCategory(product, categories)),
+    productOrder
+  );
+  const total = orderedProducts.length;
+  const page = Math.min(requestedPageNumber, Math.max(1, Math.ceil(total / pageSize)));
+  const offset = (page - 1) * pageSize;
+
+  return {
+    products: orderedProducts.slice(offset, offset + pageSize),
     page,
     pageSize,
     total,

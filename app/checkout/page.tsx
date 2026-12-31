@@ -21,6 +21,16 @@ export default function CheckoutPage() {
   const [couponInput, setCouponInput] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState("");
   const [couponFeedback, setCouponFeedback] = useState("");
+  const [email, setEmail] = useState("");
+  const [verificationCode, setVerificationCode] = useState("");
+  const [verificationRequestedFor, setVerificationRequestedFor] = useState("");
+  const [verifiedEmail, setVerifiedEmail] = useState("");
+  const [verificationMessage, setVerificationMessage] = useState("");
+  const [verificationError, setVerificationError] = useState("");
+  const [verificationPending, setVerificationPending] = useState(false);
+  const normalizedEmail = email.trim().toLowerCase();
+  const emailVerified = Boolean(normalizedEmail) && verifiedEmail === normalizedEmail;
+
   const loadQuote = useCallback(async (cartItems: CartItem[], couponCode?: string) => {
     const currentQuote = await requestCheckoutQuote(cartItems, couponCode);
     setQuote(currentQuote);
@@ -63,8 +73,52 @@ export default function CheckoutPage() {
     };
   }, []);
 
-  const applyCoupon = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const sendVerificationCode = async () => {
+    setVerificationPending(true);
+    setVerificationError("");
+    setVerificationMessage("");
+    setVerificationRequestedFor("");
+    setVerifiedEmail("");
+    setVerificationCode("");
+    try {
+      const response = await fetch("/api/checkout/verification", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "send", email: normalizedEmail }),
+      });
+      const result = await response.json() as { error?: string; message?: string };
+      if (!response.ok) throw new Error(result.error || "We could not send a verification code.");
+      setVerificationRequestedFor(normalizedEmail);
+      setVerificationMessage(result.message || "Check your email for a verification code.");
+    } catch (requestError) {
+      setVerificationError(requestError instanceof Error ? requestError.message : "We could not send a verification code.");
+    } finally {
+      setVerificationPending(false);
+    }
+  };
+
+  const verifyEmail = async () => {
+    setVerificationPending(true);
+    setVerificationError("");
+    setVerificationMessage("");
+    try {
+      const response = await fetch("/api/checkout/verification", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "verify", email: normalizedEmail, code: verificationCode }),
+      });
+      const result = await response.json() as { error?: string; message?: string };
+      if (!response.ok) throw new Error(result.error || "We could not verify this email address.");
+      setVerifiedEmail(normalizedEmail);
+      setVerificationMessage(result.message || "Email verified. You can now place your order.");
+    } catch (verificationRequestError) {
+      setVerificationError(verificationRequestError instanceof Error ? verificationRequestError.message : "We could not verify this email address.");
+    } finally {
+      setVerificationPending(false);
+    }
+  };
+
+  const applyCoupon = async () => {
     setCouponFeedback("");
     setPricingError("");
     setPricingLoading(true);
@@ -84,6 +138,10 @@ export default function CheckoutPage() {
   const placeOrder = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (items.length === 0) return;
+    if (!emailVerified) {
+      setError("Please verify your email address before placing your order.");
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -95,7 +153,7 @@ export default function CheckoutPage() {
         body: JSON.stringify({
           customer: {
             name: form.get("name"),
-            email: form.get("email"),
+            email,
             phone: form.get("phone"),
             address: form.get("address"),
           },
@@ -159,10 +217,68 @@ export default function CheckoutPage() {
               </label>
               <label className="text-xs font-semibold">
                 Email
-                <input name="email" type="email" required autoComplete="email" className="mt-2 w-full rounded-md border border-[#aaa295] bg-background px-4 py-3 text-sm outline-none focus:border-foreground" />
+                <input
+                  name="email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={email}
+                  onChange={(event) => {
+                    const nextEmail = event.target.value;
+                    setEmail(nextEmail);
+                    if (nextEmail.trim().toLowerCase() !== verifiedEmail) {
+                      setVerificationCode("");
+                      setVerificationRequestedFor("");
+                      setVerifiedEmail("");
+                      setVerificationMessage("");
+                      setVerificationError("");
+                    }
+                  }}
+                  className="mt-2 w-full rounded-md border border-[#aaa295] bg-background px-4 py-3 text-sm outline-none focus:border-foreground"
+                />
               </label>
+              <div className="md:col-span-2">
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => void sendVerificationCode()}
+                    disabled={verificationPending || emailVerified || !normalizedEmail}
+                    className="rounded-md border border-foreground px-4 py-2.5 text-[10px] font-bold tracking-[1px] disabled:opacity-50"
+                  >
+                    {verificationPending ? "PLEASE WAIT…" : emailVerified ? "EMAIL VERIFIED" : "SEND VERIFICATION CODE"}
+                  </button>
+                  {normalizedEmail && verificationRequestedFor === normalizedEmail && !emailVerified && (
+                    <>
+                      <label className="sr-only" htmlFor="email-verification-code">Email verification code</label>
+                      <input
+                        id="email-verification-code"
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        pattern="[0-9]{6}"
+                        maxLength={6}
+                        value={verificationCode}
+                        onChange={(event) => setVerificationCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
+                        placeholder="6-digit code"
+                        className="w-36 rounded-md border border-[#aaa295] bg-background px-3 py-2.5 text-sm outline-none focus:border-foreground"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => void verifyEmail()}
+                        disabled={verificationPending || verificationCode.length !== 6}
+                        className="rounded-md bg-foreground px-4 py-2.5 text-[10px] font-bold tracking-[1px] text-white disabled:opacity-50"
+                      >
+                        VERIFY
+                      </button>
+                    </>
+                  )}
+                </div>
+                {verificationMessage && <p role="status" className="mt-2 text-xs text-green-800">{verificationMessage}</p>}
+                {verificationError && <p role="alert" className="mt-2 text-xs text-red-700">{verificationError}</p>}
+                <p className="mt-2 text-[11px] text-muted">The code expires after 10 minutes.</p>
+              </div>
               <label className="text-xs font-semibold">
-                Phone
+                Mobile number
                 <input name="phone" type="tel" required autoComplete="tel" className="mt-2 w-full rounded-md border border-[#aaa295] bg-background px-4 py-3 text-sm outline-none focus:border-foreground" />
               </label>
               <label className="text-xs font-semibold md:col-span-2">
@@ -181,7 +297,7 @@ export default function CheckoutPage() {
                   </div>
                 ))}
               </div>
-              <form onSubmit={applyCoupon} className="mb-5 border-t border-line pt-4">
+              <div className="mb-5 border-t border-line pt-4">
                 <label htmlFor="coupon-code" className="text-xs font-semibold">Coupon code</label>
                 <div className="mt-2 flex gap-2">
                   <input
@@ -192,12 +308,12 @@ export default function CheckoutPage() {
                     className="min-w-0 flex-1 rounded-md border border-line bg-white/70 px-3 py-2.5 text-xs outline-none focus:border-accent"
                     placeholder="Enter code"
                   />
-                  <button type="submit" disabled={pricingLoading} className="rounded-md border border-foreground px-3 text-[10px] font-bold disabled:opacity-50">
+                  <button type="button" onClick={() => void applyCoupon()} disabled={pricingLoading} className="rounded-md border border-foreground px-3 text-[10px] font-bold disabled:opacity-50">
                     APPLY
                   </button>
                 </div>
                 {couponFeedback && <p role="status" className={`mt-2 text-[11px] ${couponFeedback.includes("applied") || couponFeedback.includes("removed") ? "text-green-800" : "text-red-700"}`}>{couponFeedback}</p>}
-              </form>
+              </div>
               {pricingError && <p role="alert" className="mb-4 text-xs text-red-700">{pricingError}</p>}
               <div className="mb-3 flex justify-between border-t border-line pt-4 text-sm">
                 <span>Subtotal</span>

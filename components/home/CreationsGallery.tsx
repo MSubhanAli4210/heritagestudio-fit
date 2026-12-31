@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import type { Product } from "@/data/products";
 import { getProductPrice, getSaleAmount } from "@/lib/product-pricing";
+import { isProductSoldOut } from "@/lib/product-inventory";
 
 type ProductPageResponse = {
   products: Product[];
@@ -34,7 +35,17 @@ function isProduct(value: unknown): value is Product {
     Array.isArray(product.colors) &&
     product.colors.every((color) => typeof color === "string") &&
     Array.isArray(product.sizes) &&
-    product.sizes.every((size) => typeof size === "string");
+    product.sizes.every((size) => typeof size === "string") &&
+    (product.sizeInventory === undefined ||
+      product.sizeInventory === null ||
+      (Array.isArray(product.sizeInventory) &&
+        product.sizeInventory.every((entry) =>
+          typeof entry === "object" &&
+          entry !== null &&
+          typeof entry.size === "string" &&
+          Number.isInteger(entry.quantity) &&
+          entry.quantity >= 0
+        )));
 }
 
 function isProductPageResponse(value: unknown): value is ProductPageResponse {
@@ -86,6 +97,7 @@ export default function CreationsGallery({
       const params = new URLSearchParams({
         page: String(page + 1),
         pageSize: String(pageSize),
+        order: "hanger",
       });
       const response = await fetch(`/api/products?${params}`, { cache: "no-store" });
       const payload: unknown = await response.json();
@@ -156,7 +168,10 @@ export default function CreationsGallery({
 
                   <div className="studio-creations__details">
                     <div>
-                      <p className="studio-creations__category">{product.category}</p>
+                      <p className="studio-creations__category">
+                        {product.category}
+                        {isProductSoldOut(product) && <span className="ml-2 text-[#d29272]">SOLD OUT</span>}
+                      </p>
                       <h3>
                         <Link href={`/products/${product.id}`}>{product.name}</Link>
                       </h3>

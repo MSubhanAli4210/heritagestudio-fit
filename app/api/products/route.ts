@@ -1,4 +1,4 @@
-import { getProductById, getProductPage } from "@/lib/product-catalog";
+import { getProductById, getProductPage, getProductPageInRailOrder } from "@/lib/product-catalog";
 
 export async function GET(request: Request) {
   const searchParams = new URL(request.url).searchParams;
@@ -20,11 +20,15 @@ export async function GET(request: Request) {
       .slice(0, 8)
       .map((category) => category.trim())
       .filter((category) => category.length > 0 && category.length <= 60);
-    return Response.json(await getProductPage({
+    const pageOptions = {
       page,
       pageSize,
       ...(categories.length ? { categories } : {}),
-    }), { headers: { "Cache-Control": "public, max-age=30, stale-while-revalidate=60" } });
+    };
+    const result = searchParams.get("order") === "hanger"
+      ? await getProductPageInRailOrder(pageOptions)
+      : await getProductPage(pageOptions);
+    return Response.json(result, { headers: { "Cache-Control": "public, max-age=30, stale-while-revalidate=60" } });
   } catch (error) {
     console.error("Could not retrieve the product catalog:", error);
     return Response.json({ error: "The product catalog is temporarily unavailable." }, { status: 503 });

@@ -29,6 +29,10 @@ export const productInputSchema = z.object({
   details: z.array(z.string().trim().min(1).max(180)).max(12).default([]),
   colors: z.array(z.string().trim().min(1).max(40)).min(1).max(20),
   sizes: z.array(z.string().trim().min(1).max(20)).min(1).max(20),
+  sizeInventory: z.array(z.object({
+    size: z.string().trim().min(1).max(20),
+    quantity: z.number().int().min(0).max(1_000_000),
+  })).max(20).nullable().optional(),
   isActive: z.boolean(),
 }).superRefine((product, context) => {
   if (
@@ -47,6 +51,21 @@ export const productInputSchema = z.object({
       code: "custom",
       path: ["salePrice"],
       message: "Sale price must be lower than the regular price.",
+    });
+  }
+
+  if (
+    product.sizeInventory &&
+    (
+      product.sizeInventory.length !== product.sizes.length ||
+      new Set(product.sizeInventory.map((entry) => entry.size)).size !== product.sizes.length ||
+      product.sizes.some((size) => !product.sizeInventory?.some((entry) => entry.size === size))
+    )
+  ) {
+    context.addIssue({
+      code: "custom",
+      path: ["sizeInventory"],
+      message: "Enter a stock quantity for every available size.",
     });
   }
 });

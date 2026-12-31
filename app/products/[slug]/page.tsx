@@ -7,6 +7,7 @@ import RelatedProducts from "@/components/products/RelatedProducts";
 import ProductInformationAccordion from "@/components/products/ProductInformationAccordion";
 import { getProductById, getProducts } from "@/lib/product-catalog";
 import { getProductPrice, getSaleAmount } from "@/lib/product-pricing";
+import { isProductSoldOut } from "@/lib/product-inventory";
 import { products as builtInProducts, type Product } from "@/data/products";
 import { createPageMetadata } from "@/lib/seo";
 import { connection } from "next/server";
@@ -84,6 +85,7 @@ async function ProductDetails({ params }: { params: Promise<{ slug: string }> })
     "http://localhost:3000"
   ).replace(/\/$/, "");
   const offerPrice = currentPrice;
+  const soldOut = isProductSoldOut(product);
   const absoluteGalleryImages = galleryImages.map((image) => new URL(image, siteUrl).toString());
 
   return (
@@ -108,7 +110,7 @@ async function ProductDetails({ params }: { params: Promise<{ slug: string }> })
               url: `${siteUrl}/products/${product.id}`,
               priceCurrency: "PKR",
               price: offerPrice,
-              availability: "https://schema.org/InStock",
+              availability: soldOut ? "https://schema.org/OutOfStock" : "https://schema.org/InStock",
               itemCondition: "https://schema.org/NewCondition",
             },
           }),
@@ -140,7 +142,8 @@ async function ProductDetails({ params }: { params: Promise<{ slug: string }> })
           {product.description}
         </p>
 
-        {isCustomizable(product.category) && (
+        {soldOut && <p role="status" className="mb-5 font-bold tracking-[1px] text-[#9a5137]">SOLD OUT</p>}
+        {isCustomizable(product.category) && !soldOut && (
           <Link
             href={`/customize?product=${encodeURIComponent(product.id)}`}
             className="mb-6 inline-flex min-h-12 items-center bg-foreground px-7 py-4 text-sm font-bold tracking-[1px] text-white transition hover:-translate-y-0.5 hover:bg-accent-dark"
@@ -152,6 +155,7 @@ async function ProductDetails({ params }: { params: Promise<{ slug: string }> })
         <ProductOptions
           sizes={product.sizes}
           colors={product.colors}
+          sizeInventory={product.sizeInventory}
           product={{
             id: product.id,
             name: product.name,

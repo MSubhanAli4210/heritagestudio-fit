@@ -17,7 +17,7 @@ Set `BETTER_AUTH_URL` to the public origin of the app and generate `BETTER_AUTH_
 
 Email verification and password recovery use Resend. Set `RESEND_API_KEY` and `AUTH_EMAIL_FROM` to a verified sender and domain. For local development, `BETTER_AUTH_URL=http://localhost:3000` is sufficient.
 New order notifications use the same Resend configuration and are sent only to `ORDER_NOTIFICATION_EMAIL`. Set this to the email address that should receive order alerts in `.env` and in the deployment environment.
-Authenticated orders are stored against the signed-in user's ID and remain visible across devices. Guest orders remain scoped to the browser visitor cookie.
+Guest checkout is available, but customers must verify their email with a one-time code before placing an order. Codes expire after 10 minutes and are limited to five attempts. Authenticated orders are stored against the signed-in user's ID and remain visible across devices; guest orders remain scoped to the browser visitor cookie.
 
 ## MongoDB Atlas
 
@@ -27,7 +27,7 @@ Authenticated orders are stored against the signed-in user's ID and remain visib
 4. Copy the application connection string into `MONGODB_URI` and set `MONGODB_DB_NAME=heuristicstudio`.
 5. Add those variables to the Vercel project's server-side environment settings for Preview and Production.
 
-The app creates `orders` and `rateLimits` collections with indexes for visitor-scoped order history and expiring rate-limit buckets. Product prices and allowed variants are resolved on the server; order totals are not trusted from the browser. Order line items are embedded as a bounded snapshot, while artwork is stored outside MongoDB. Uploads and order placement are limited per browser token.
+The app creates `orders` and `rateLimits` collections with indexes for visitor-scoped order history and expiring rate-limit buckets. Product prices, allowed variants, and tracked size inventory are resolved on the server; order totals are not trusted from the browser. Tracked inventory is decremented atomically when an order is received. Products without configured size inventory remain available until tracking is enabled. Order line items are embedded as a bounded snapshot, while artwork is stored outside MongoDB. Uploads and order placement are limited per browser token.
 
 ## Cloudinary
 
@@ -39,7 +39,7 @@ Cloudinary delivery URLs are accessible to anyone who has the URL. Do not upload
 
 ## Before taking real orders
 
-The checkout currently records an order as `Received`; it does not collect payment or confirm inventory. Add a payment provider and operational order management before using it as a public production store. Visitor order history is available only in the browser that placed the order; account-based cross-device history requires authentication.
+The checkout records orders as `Received` and does not collect payment or manage fulfillment. Add a payment provider and operational order management before using it as a public production store. Visitor order history is available only in the browser that placed the order; account-based cross-device history requires authentication.
 
 ## Checks
 

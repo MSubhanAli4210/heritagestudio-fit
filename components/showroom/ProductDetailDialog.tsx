@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import type { Product } from "@/data/products";
 import { addCartItem } from "@/lib/cart";
 import { getProductPrice, getSaleAmount } from "@/lib/product-pricing";
+import { isProductSoldOut, isSizeAvailable } from "@/lib/product-inventory";
 
 function isCustomizable(product: Product) {
   const category = product.category.trim().toUpperCase().replace(/S$/, "");
@@ -19,11 +20,15 @@ export default function ProductDetailDialog({
   product: Product;
   onClose: () => void;
 }) {
-  const [selectedSize, setSelectedSize] = useState(product.sizes[0] ?? "");
+  const [selectedSize, setSelectedSize] = useState(
+    () => product.sizes.find((size) => isSizeAvailable(product.sizes, product.sizeInventory, size)) ?? ""
+  );
   const [selectedColor, setSelectedColor] = useState(product.colors[0] ?? "");
   const [added, setAdded] = useState(false);
   const price = getProductPrice(product);
-  const canAddToBag = product.sizes.includes(selectedSize) && product.colors.includes(selectedColor);
+  const soldOut = isProductSoldOut(product);
+  const canAddToBag = isSizeAvailable(product.sizes, product.sizeInventory, selectedSize) &&
+    product.colors.includes(selectedColor);
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -92,22 +97,31 @@ export default function ProductDetailDialog({
               <span>Save Rs. {getSaleAmount(product).toLocaleString("en-PK")}</span>
             )}
           </p>
+          {soldOut && <p role="status" className="mt-2 font-bold tracking-[1px] text-[#d29272]">SOLD OUT</p>}
           <p className="studio-product-dialog__description">{product.description}</p>
 
           <div className="studio-product-dialog__options">
             <div>
               <p>SIZE <span>{selectedSize && `— ${selectedSize}`}</span></p>
               <div className="studio-product-dialog__choices">
-                {product.sizes.map((size) => (
-                  <button
-                    type="button"
-                    key={size}
-                    aria-pressed={selectedSize === size}
-                    onClick={() => setSelectedSize(size)}
-                  >
-                    {size}
-                  </button>
-                ))}
+                {product.sizes.map((size) => {
+                  const available = isSizeAvailable(product.sizes, product.sizeInventory, size);
+                  return (
+                    <button
+                      type="button"
+                      key={size}
+                      aria-pressed={selectedSize === size}
+                      aria-label={available ? size : `${size}, sold out`}
+                      disabled={!available}
+                      onClick={() => setSelectedSize(size)}
+                    >
+                      {available ? size : <span className="relative inline-grid place-items-center">
+                        <span className="line-through">{size}</span>
+                        <span aria-hidden="true" className="absolute text-lg leading-none text-red-400">×</span>
+                      </span>}
+                    </button>
+                  );
+                })}
               </div>
             </div>
             <div>
@@ -130,12 +144,12 @@ export default function ProductDetailDialog({
           <button
             type="button"
             className="studio-product-dialog__bag"
-            disabled={!canAddToBag}
+            disabled={!canAddToBag || soldOut}
             onClick={addToBag}
           >
-            {added ? "ADDED TO BAG ✓" : "ADD TO BAG"}
+            {soldOut ? "SOLD OUT" : added ? "ADDED TO BAG ✓" : "ADD TO BAG"}
           </button>
-          {isCustomizable(product) ? (
+          {isCustomizable(product) && !soldOut ? (
             <Link
               href={`/customize?product=${encodeURIComponent(product.id)}`}
               className="studio-product-dialog__customize"

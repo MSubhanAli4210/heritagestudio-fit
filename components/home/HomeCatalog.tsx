@@ -13,10 +13,10 @@ export default async function HomeCatalog() {
     <>
       <ClothingRail products={railProducts} />
       <CreationsGallery
-        initialProducts={products.slice(0, pageSize)}
+        initialProducts={railProducts.slice(0, pageSize)}
         initialPage={1}
         pageSize={pageSize}
-        total={products.length}
+        total={railProducts.length}
       />
     </>
   );

@@ -32,6 +32,7 @@ export async function getDatabase() {
     database.collection("orders").createIndex({ visitorTokenHash: 1, createdAt: -1 }),
     database.collection("orders").createIndex({ userId: 1, createdAt: -1 }),
     database.collection("rateLimits").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    database.collection("guestEmailVerifications").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     database.collection("products").createIndex({ id: 1 }, { unique: true }),
     database.collection("products").createIndex({ createdAt: -1 }),
     database.collection("coupons").createIndex({ code: 1 }, { unique: true }),
