@@ -8,10 +8,16 @@ import { CheckoutQuoteError, createCheckoutQuote } from "@/lib/checkout-pricing"
 import { sendOrderNotification } from "@/lib/order-notifications";
 import { consumeGuestEmailVerification } from "@/lib/guest-email-verification";
 import { getSizeInventoryQuantity } from "@/lib/product-inventory";
-import type { Order } from "@/types/order";
+import { normalizeOrderStatus, type StoredOrderStatus } from "@/lib/order-status";
+import type { Order, OrderInventoryReservation } from "@/types/order";
 import type { Product } from "@/data/products";
 
-type StoredOrder = Order & { visitorTokenHash: string; userId?: string };
+type StoredOrder = Omit<Order, "status"> & {
+  status: StoredOrderStatus;
+  visitorTokenHash: string;
+  userId?: string;
+  inventoryReservations?: OrderInventoryReservation[];
+};
 type ProductInventoryRecord = Pick<Product, "id" | "sizeInventory">;
 
 class InsufficientInventoryError extends Error {}
@@ -29,10 +35,15 @@ export async function GET() {
       .find(query)
       .sort({ createdAt: -1 })
       .limit(50)
-      .project({ visitorTokenHash: 0, userId: 0, _id: 0 })
+      .project({ visitorTokenHash: 0, userId: 0, inventoryReservations: 0, _id: 0 })
       .toArray();
 
-    return Response.json({ orders });
+    return Response.json({
+      orders: orders.map(({ status, ...order }) => ({
+        ...order,
+        status: normalizeOrderStatus(status),
+      })),
+    });
   } catch (error) {
     console.error("Could not retrieve orders:", error);
     return Response.json({ error: "Orders are temporarily unavailable." }, { status: 503 });
@@ -99,7 +110,7 @@ export async function POST(request: Request) {
     const publicOrder: Order = {
       id: `HS-${randomUUID().slice(0, 8).toUpperCase()}`,
       createdAt: new Date().toISOString(),
-      status: "Received",
+      status: "Pending",
       customer: parsed.data.customer,
       items: quote.items.map((item) => ({ ...item, id: randomUUID() })),
       total: quote.total,
@@ -125,6 +136,7 @@ export async function POST(request: Request) {
     try {
       await transaction.withTransaction(async () => {
         const products = database.collection<ProductInventoryRecord>("products");
+        const inventoryReservations: OrderInventoryReservation[] = [];
         for (const { productId, size, quantity } of requestedInventory.values()) {
           const product = await products.findOne(
             { id: productId },
@@ -155,11 +167,13 @@ export async function POST(request: Request) {
           if (update.modifiedCount !== 1) {
             throw new InsufficientInventoryError(`Size ${size} is no longer available. Please update your bag.`);
           }
+          inventoryReservations.push({ productId, size, quantity });
         }
 
         await database.collection<StoredOrder>("orders").insertOne({
           ...publicOrder,
           visitorTokenHash: hashVisitorToken(visitorToken),
+          inventoryReservations,
           ...(session?.user.emailVerified ? { userId: session.user.id } : {}),
         }, { session: transaction });
       });

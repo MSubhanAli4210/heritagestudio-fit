@@ -16,8 +16,8 @@ Never commit `.env.local` or expose these credentials using a `NEXT_PUBLIC_` pre
 Set `BETTER_AUTH_URL` to the public origin of the app and generate `BETTER_AUTH_SECRET` with at least 32 random characters. Configure `AUTH_ADMIN_EMAILS` as a comma- or semicolon-separated allowlist. Accounts matching that list receive the `admin` role when first created.
 
 Email verification and password recovery use Resend. Set `RESEND_API_KEY` and `AUTH_EMAIL_FROM` to a verified sender and domain. For local development, `BETTER_AUTH_URL=http://localhost:3000` is sufficient.
-New order notifications use the same Resend configuration and are sent only to `ORDER_NOTIFICATION_EMAIL`. Set this to the email address that should receive order alerts in `.env` and in the deployment environment.
-Guest checkout is available, but customers must verify their email with a one-time code before placing an order. Codes expire after 10 minutes and are limited to five attempts. Authenticated orders are stored against the signed-in user's ID and remain visible across devices; guest orders remain scoped to the browser visitor cookie.
+New order notifications use the same Resend configuration and go to the addresses in `AUTH_ADMIN_EMAILS` and, if set, `ORDER_NOTIFICATION_EMAIL`. Configure these recipient settings in `.env` and in the deployment environment.
+Guest checkout is available, but customers must verify their email with a one-time code before placing an order. Codes expire after 10 minutes and are limited to five attempts. Orders begin as `Pending`; admins can confirm, ship, mark delivered, or cancel them. Cancelling a tracked order restores its reserved inventory. Authenticated orders are stored against the signed-in user's ID and remain visible across devices; guest orders remain scoped to the browser visitor cookie.
 
 ## MongoDB Atlas
 

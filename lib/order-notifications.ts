@@ -6,13 +6,24 @@ import type { Order } from "@/types/order";
 export async function sendOrderNotification(order: Order): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.AUTH_EMAIL_FROM;
-  const recipient = process.env.ORDER_NOTIFICATION_EMAIL?.trim();
+  const configuredRecipients = process.env.ORDER_NOTIFICATION_EMAIL
+    ?.split(/[;,]/)
+    .map((email) => email.trim())
+    .filter(Boolean);
+  const adminRecipients = process.env.AUTH_ADMIN_EMAILS
+    ?.split(/[;,]/)
+    .map((email) => email.trim())
+    .filter(Boolean);
+  const recipients = [...new Set([
+    ...(configuredRecipients ?? []),
+    ...(adminRecipients ?? []),
+  ])];
 
   if (!apiKey || !from) {
     throw new Error("Order notification email is not configured. Set RESEND_API_KEY and AUTH_EMAIL_FROM.");
   }
-  if (!recipient) {
-    throw new Error("No order notification recipient configured. Set ORDER_NOTIFICATION_EMAIL.");
+  if (recipients.length === 0) {
+    throw new Error("No order notification recipient configured. Set ORDER_NOTIFICATION_EMAIL or AUTH_ADMIN_EMAILS.");
   }
 
   const itemLines = order.items.map((item) => {
@@ -39,7 +50,7 @@ export async function sendOrderNotification(order: Order): Promise<void> {
 
   const { error } = await new Resend(apiKey).emails.send({
     from,
-    to: [recipient],
+    to: recipients,
     subject: `New order received: ${order.id}`,
     text,
   });
