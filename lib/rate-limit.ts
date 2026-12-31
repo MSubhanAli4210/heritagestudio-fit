@@ -9,7 +9,7 @@ type RateLimitRecord = {
 
 export async function consumeRateLimit(
   token: string,
-  action: "upload" | "order",
+  action: "upload" | "order" | "email-code-send" | "email-code-attempt",
   limit: number,
   windowMs: number
 ) {

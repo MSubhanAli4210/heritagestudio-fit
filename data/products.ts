@@ -14,7 +14,13 @@ export interface Product {
   details?: string[];
   colors: string[];
   sizes: string[];
+  sizeInventory?: SizeInventory[] | null;
 }
+
+export type SizeInventory = {
+  size: string;
+  quantity: number;
+};
 
 export const products: Product[] = [
   {

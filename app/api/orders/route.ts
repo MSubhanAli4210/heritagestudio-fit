@@ -1,14 +1,20 @@
 import { randomUUID } from "node:crypto";
-import { getDatabase } from "@/lib/mongodb";
+import { getDatabase, getMongoClient } from "@/lib/mongodb";
 import { orderRequestSchema } from "@/lib/order-schema";
 import { getOrCreateVisitorToken, hashVisitorToken } from "@/lib/visitor-token";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { getCurrentSession } from "@/lib/authorization";
 import { CheckoutQuoteError, createCheckoutQuote } from "@/lib/checkout-pricing";
 import { sendOrderNotification } from "@/lib/order-notifications";
+import { consumeGuestEmailVerification } from "@/lib/guest-email-verification";
+import { getSizeInventoryQuantity } from "@/lib/product-inventory";
 import type { Order } from "@/types/order";
+import type { Product } from "@/data/products";
 
 type StoredOrder = Order & { visitorTokenHash: string; userId?: string };
+type ProductInventoryRecord = Pick<Product, "id" | "sizeInventory">;
+
+class InsufficientInventoryError extends Error {}
 
 export async function GET() {
   try {
@@ -82,6 +88,14 @@ export async function POST(request: Request) {
       );
     }
 
+    const verified = await consumeGuestEmailVerification(visitorToken, parsed.data.customer.email);
+    if (!verified) {
+      return Response.json(
+        { error: "Verify your email address before placing your order." },
+        { status: 403 }
+      );
+    }
+
     const publicOrder: Order = {
       id: `HS-${randomUUID().slice(0, 8).toUpperCase()}`,
       createdAt: new Date().toISOString(),
@@ -94,11 +108,64 @@ export async function POST(request: Request) {
         : {}),
     };
 
-    await (await getDatabase()).collection<StoredOrder>("orders").insertOne({
-      ...publicOrder,
-      visitorTokenHash: hashVisitorToken(visitorToken),
-      ...(session?.user.emailVerified ? { userId: session.user.id } : {}),
-    });
+    const requestedInventory = new Map<string, { productId: string; size: string; quantity: number }>();
+    for (const item of parsed.data.items) {
+      const key = JSON.stringify([item.productId, item.size]);
+      const current = requestedInventory.get(key);
+      requestedInventory.set(key, {
+        productId: item.productId,
+        size: item.size,
+        quantity: (current?.quantity ?? 0) + item.quantity,
+      });
+    }
+
+    const database = await getDatabase();
+    const client = getMongoClient();
+    const transaction = client.startSession();
+    try {
+      await transaction.withTransaction(async () => {
+        const products = database.collection<ProductInventoryRecord>("products");
+        for (const { productId, size, quantity } of requestedInventory.values()) {
+          const product = await products.findOne(
+            { id: productId },
+            { projection: { sizeInventory: 1 }, session: transaction }
+          );
+          if (!product || product.sizeInventory == null) continue;
+
+          const availableQuantity = getSizeInventoryQuantity(product.sizeInventory, size) ?? 0;
+          if (availableQuantity < quantity) {
+            throw new InsufficientInventoryError(
+              availableQuantity === 0
+                ? `Size ${size} is sold out. Please update your bag.`
+                : `Only ${availableQuantity} of size ${size} remain. Please update your bag.`
+            );
+          }
+
+          const update = await products.updateOne(
+            {
+              id: productId,
+              sizeInventory: { $elemMatch: { size, quantity: { $gte: quantity } } },
+            },
+            { $inc: { "sizeInventory.$[selectedSize].quantity": -quantity } },
+            {
+              arrayFilters: [{ "selectedSize.size": size, "selectedSize.quantity": { $gte: quantity } }],
+              session: transaction,
+            }
+          );
+          if (update.modifiedCount !== 1) {
+            throw new InsufficientInventoryError(`Size ${size} is no longer available. Please update your bag.`);
+          }
+        }
+
+        await database.collection<StoredOrder>("orders").insertOne({
+          ...publicOrder,
+          visitorTokenHash: hashVisitorToken(visitorToken),
+          ...(session?.user.emailVerified ? { userId: session.user.id } : {}),
+        }, { session: transaction });
+      });
+    } finally {
+      await transaction.endSession();
+    }
 
     try {
       await sendOrderNotification(publicOrder);
@@ -108,6 +175,9 @@ export async function POST(request: Request) {
 
     return Response.json({ order: publicOrder }, { status: 201 });
   } catch (error) {
+    if (error instanceof InsufficientInventoryError) {
+      return Response.json({ error: error.message }, { status: 409 });
+    }
     console.error("Could not save order:", error);
     return Response.json({ error: "We could not place your order. Please try again." }, { status: 503 });
   }

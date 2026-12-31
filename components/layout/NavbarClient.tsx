@@ -167,6 +167,24 @@ export default function NavbarClient({ cartCount = 0 }: { cartCount?: number }) 
             <span>{link.label}</span>
           </Link>
         ))}
+        {pathname.startsWith("/admin") && (
+          <>
+            <Link
+              href="/admin"
+              className={linkClass}
+              aria-current={pathname === "/admin" ? "page" : undefined}
+            >
+              <span>Dashboard</span>
+            </Link>
+            <Link
+              href="/admin/orders"
+              className={linkClass}
+              aria-current={pathname === "/admin/orders" ? "page" : undefined}
+            >
+              <span>Orders received</span>
+            </Link>
+          </>
+        )}
         <SocialLinks
           className="mt-3 flex gap-2 border-t border-line pt-3 lg:hidden xl:flex xl:mt-0 xl:border-0 xl:pt-0"
           linkClassName="grid size-9 place-items-center rounded-full border border-line transition hover:border-accent hover:text-accent"

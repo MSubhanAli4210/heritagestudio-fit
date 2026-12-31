@@ -4,6 +4,7 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import type { Product } from "@/data/products";
 import type { Coupon } from "@/types/coupon";
+import { isProductSoldOut } from "@/lib/product-inventory";
 import SkeletonBlock from "@/components/ui/SkeletonBlock";
 
 type ProductDraft = {
@@ -20,6 +21,8 @@ type ProductDraft = {
   details: string;
   colors: string;
   sizes: string;
+  trackInventory: boolean;
+  sizeInventory: Record<string, string>;
   isActive: boolean;
 };
 
@@ -39,6 +42,8 @@ const emptyProduct: ProductDraft = {
   details: "",
   colors: "Black",
   sizes: "S, M, L, XL",
+  trackInventory: false,
+  sizeInventory: {},
   isActive: true,
 };
 
@@ -59,6 +64,11 @@ function productDraft(product: Product): ProductDraft {
     details: product.details?.join("\n") ?? "",
     colors: product.colors.join(", "),
     sizes: product.sizes.join(", "),
+    trackInventory: product.sizeInventory != null,
+    sizeInventory: Object.fromEntries(product.sizes.map((size) => [
+      size,
+      String(product.sizeInventory?.find((entry) => entry.size === size)?.quantity ?? 0),
+    ])),
     isActive: product.isActive !== false,
   };
 }
@@ -240,6 +250,7 @@ export default function AdminDashboard() {
 
     setSavingProduct(true);
 
+    const sizes = splitOptions(draft.sizes);
     const payload = {
       ...draft,
       price: Number(draft.price),
@@ -247,7 +258,10 @@ export default function AdminDashboard() {
       galleryImages: draft.galleryImages,
       details: splitDetails(draft.details),
       colors: splitOptions(draft.colors),
-      sizes: splitOptions(draft.sizes),
+      sizes,
+      sizeInventory: draft.trackInventory
+        ? sizes.map((size) => ({ size, quantity: Number(draft.sizeInventory[size] ?? 0) }))
+        : null,
     };
 
     try {
@@ -404,6 +418,7 @@ export default function AdminDashboard() {
                       <h3 className="font-semibold">{product.name}</h3>
                       {product.isActive === false && <span className="rounded-full bg-[#ece9e2] px-2.5 py-1 text-[10px] font-bold uppercase text-muted">Hidden</span>}
                       {product.salePrice && <span className="rounded-full bg-[#f6e8df] px-2.5 py-1 text-[10px] font-bold uppercase text-[#9a5137]">On sale</span>}
+                      {isProductSoldOut(product) && <span className="rounded-full bg-[#f6e8df] px-2.5 py-1 text-[10px] font-bold uppercase text-[#9a5137]">Sold out</span>}
                     </div>
                     <p className="mt-1 text-xs text-muted">{product.category} · {product.colors.join(", ")} · sizes {product.sizes.join(", ")}</p>
                     <p className="mt-2 text-sm font-semibold">
@@ -508,6 +523,46 @@ export default function AdminDashboard() {
                   <input required value={draft.sizes} onChange={(event) => updateDraft("sizes", event.target.value)} className={formInputClass} />
                 </label>
               </div>
+              <label className="flex items-center gap-2 text-xs font-semibold">
+                <input
+                  type="checkbox"
+                  checked={draft.trackInventory}
+                  onChange={(event) => updateDraft("trackInventory", event.target.checked)}
+                  className="size-4 accent-accent"
+                />
+                Track available quantity by size
+              </label>
+              {draft.trackInventory && (
+                <section className="rounded-lg border border-line p-4" aria-label="Available quantity by size">
+                  <p className="mb-3 text-[11px] leading-5 text-muted">
+                    Orders reduce these quantities automatically. A size with zero units cannot be ordered.
+                  </p>
+                  {splitOptions(draft.sizes).length > 0 ? (
+                    <div className="grid grid-cols-2 gap-3">
+                      {splitOptions(draft.sizes).map((size) => (
+                        <label key={size} className="text-xs font-semibold">
+                          {size} quantity
+                          <input
+                            required
+                            type="number"
+                            min="0"
+                            max="1000000"
+                            step="1"
+                            value={draft.sizeInventory[size] ?? "0"}
+                            onChange={(event) => updateDraft("sizeInventory", {
+                              ...draft.sizeInventory,
+                              [size]: event.target.value,
+                            })}
+                            className={formInputClass}
+                          />
+                        </label>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-red-700">Add at least one size to set stock.</p>
+                  )}
+                </section>
+              )}
               <section className="space-y-3" aria-labelledby="product-gallery-title">
                 <div>
                   <h3 id="product-gallery-title" className="text-xs font-semibold">Product detail images</h3>

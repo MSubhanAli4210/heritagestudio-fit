@@ -4,6 +4,7 @@ import Navbar from "@/components/layout/Navbar";
 import { ProductGridSkeleton } from "@/components/ui/PageSkeleton";
 import { getProductPage } from "@/lib/product-catalog";
 import { getProductPrice, getSaleAmount } from "@/lib/product-pricing";
+import { isProductSoldOut } from "@/lib/product-inventory";
 import { createPageMetadata } from "@/lib/seo";
 import Image from "next/image";
 import type { Metadata } from "next";
@@ -55,6 +56,7 @@ async function ProductGrid({ searchParams }: ShopPageProps) {
                   className="h-72 w-full bg-cloth object-contain p-5 transition-transform duration-300 group-hover:scale-105"
                 />
                 <div className="p-4">
+                  {isProductSoldOut(product) && <p className="mb-2 text-[10px] font-bold tracking-[1px] text-[#9a5137]">SOLD OUT</p>}
                   <p className="mb-1 text-[10px] font-bold tracking-[2px] text-accent">{product.category}</p>
                   <h2 className="font-serif text-base">{product.name}</h2>
                   <p className="mt-2 text-sm font-semibold">
